@@ -490,14 +490,6 @@ namespace SerpyraPC
         // ======================= NOVIDADES =======================
         public static readonly (string versao, string[] itens)[] Novidades =
         {
-            ("2.3", new[]
-            {
-                "Correção do botão de encerrar no Falar com o suporte",
-            }),
-            ("2.2", new[]
-            {
-                "Falar com o suporte: peça ajuda e, com a sua permissão, a gente resolve com você, rodando as correções aqui no seu PC enquanto você acompanha",
-            }),
             ("2.1", new[]
             {
                 "Modo Jogo automático: liga sozinho quando um jogo abre e desfaz quando fecha (Pro)",

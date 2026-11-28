@@ -945,104 +945,9 @@ async function listar(env, prefixo, max) {
   return nomes;
 }
 
-/* ---------------- suporte ao vivo (cliente pede, dono entra com permissao) ---------------- */
-const SUP_TTL = 60 * 60 * 24; // a sessao se apaga sozinha em 24h
-// acoes que o dono pode disparar; o app/PC so roda as que conhece e o cliente confirma cada uma
-const SUP_ACOES = {
-  android: ["diagnostico", "limpeza", "raiox", "otimizar", "ram", "dns", "rede", "temp"],
-  pc: ["diagnostico", "limpeza", "otimizar", "rede"]
-};
-async function supLer(env, codigo) { return await lerJson(env, "sup:" + codigo); }
-async function supGravar(env, s) { s.atualizado = Date.now(); await env.PCT.put("sup:" + s.codigo, JSON.stringify(s), { expirationTtl: SUP_TTL }); }
-
-async function suportePedir(req, env) {
-  const b = await req.json().catch(() => ({}));
-  const codigo = limpaCodigo(b.codigo);
-  if (!codigoValido(codigo)) return json({ erro: "Codigo do aparelho invalido." }, 400);
-  if (!(await limitar("sup-pedir:" + codigo, 10))) return json({ erro: "Voce ja pediu suporte ha pouco. Aguarde um instante." }, 429);
-  const plataforma = b.plataforma === "pc" ? "pc" : "android";
-  const s = {
-    codigo, plataforma,
-    modelo: String(b.modelo || "?").slice(0, 40), versao: String(b.versao || "?").slice(0, 12), android: String(b.android || "").slice(0, 12),
-    mensagem: String(b.mensagem || "").slice(0, 500),
-    criado: Date.now(), atualizado: Date.now(),
-    status: "aberto", piloto: false, chat: [], acoes: [], pro: !!b.pro
-  };
-  await supGravar(env, s);
-  return json({ ok: true, codigo });
-}
-
-async function suporteEstado(url, env) {
-  const codigo = limpaCodigo(url.searchParams.get("codigo"));
-  const s = await supLer(env, codigo);
-  if (!s) return json({ status: "nenhum" });
-  const pend = s.acoes.find(a => a.status === "pendente");
-  return json({ status: s.status, piloto: s.piloto, chat: s.chat, pendente: pend || null });
-}
-
-async function suporteResponder(req, env) {
-  const b = await req.json().catch(() => ({}));
-  const s = await supLer(env, limpaCodigo(b.codigo));
-  if (!s) return json({ ok: false, erro: "Sessao nao encontrada." }, 404);
-  const op = String(b.op || "");
-  if (op === "permitir") { s.status = "ativo"; s.entrouEm = s.entrouEm || Date.now(); if (b.piloto) s.piloto = true; }
-  else if (op === "negar") { s.status = "negado"; }
-  else if (op === "piloto") { s.piloto = !!b.piloto; }
-  else if (op === "chat") { const t = String(b.texto || "").slice(0, 500); if (t) s.chat.push({ de: "cliente", texto: t, em: Date.now() }); }
-  else if (op === "resultado") {
-    const a = s.acoes.find(x => x.id === b.id);
-    if (a) { a.status = b.erro ? "erro" : (b.negado ? "negado" : "feito"); a.resultado = String(b.resultado || "").slice(0, 2000); a.em = Date.now(); }
-  }
-  else if (op === "encerrar") { s.status = "encerrado"; s.fimEm = Date.now(); }
-  await supGravar(env, s);
-  return json({ ok: true, status: s.status, piloto: s.piloto });
-}
-
-// erros recentes daquele aparelho, para o dono ver o problema antes de entrar
-async function errosDoCelular(env, codigo) {
-  const out = [];
-  const meses = [mesAtual(), new Date(Date.now() - 3 * 3600000 - 31 * DIA).toISOString().slice(0, 7)];
-  for (const mes of meses) {
-    const m = await lerJson(env, "erros:" + mes); if (!m) continue;
-    for (const sig of Object.keys(m)) { const x = m[sig]; for (const c of (x.casos || [])) { if (c.codigo === codigo) out.push({ onde: x.onde, msg: x.msg, tipo: x.tipo, tela: c.tela, em: c.em, print: c.print || "", rastro: c.rastro || [] }); } }
-  }
-  return out.sort((a, b) => b.em - a.em).slice(0, 6);
-}
-
-async function suporteAdmin(req, url, env) {
-  const codigo = limpaCodigo(url.searchParams.get("codigo"));
-  if (req.method === "GET" && codigo) {
-    const s = await supLer(env, codigo); if (!s) return json({ erro: "Sessao nao encontrada." }, 404);
-    return json({ sessao: s, erros: await errosDoCelular(env, codigo), acoes: SUP_ACOES[s.plataforma] || [] });
-  }
-  if (req.method === "GET") {
-    const nomes = await listar(env, "sup:", 500);
-    const lista = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean)
-      .filter(s => (s.status !== "encerrado" && s.status !== "negado") || Date.now() - (s.fimEm || s.atualizado) < 3600000)
-      .sort((a, b) => (a.status === "aberto" || a.status === "chamando" ? 0 : 1) - (b.status === "aberto" || b.status === "chamando" ? 0 : 1) || b.atualizado - a.atualizado)
-      .map(s => ({ codigo: s.codigo, plataforma: s.plataforma, modelo: s.modelo, versao: s.versao, mensagem: s.mensagem, status: s.status, criado: s.criado, atualizado: s.atualizado, piloto: s.piloto }));
-    return json({ sessoes: lista });
-  }
-  const b = await req.json().catch(() => ({}));
-  const s = await supLer(env, limpaCodigo(b.codigo)); if (!s) return json({ erro: "Sessao nao encontrada." }, 404);
-  const op = String(b.op || "");
-  if (op === "entrar") { if (s.status === "aberto" || s.status === "negado") s.status = "chamando"; }
-  else if (op === "chat") { const t = String(b.texto || "").slice(0, 500); if (t) s.chat.push({ de: "dono", texto: t, em: Date.now() }); }
-  else if (op === "acao") {
-    const acao = String(b.acao || "");
-    if (!(SUP_ACOES[s.plataforma] || []).includes(acao)) return json({ erro: "Acao nao permitida." }, 400);
-    if (s.acoes.filter(a => a.status === "pendente").length >= 3) return json({ erro: "Espere o cliente responder as acoes anteriores." }, 400);
-    s.acoes.push({ id: idAleatorio(8), acao, rotulo: String(b.rotulo || acao).slice(0, 60), arg: String(b.arg || "").slice(0, 120), status: "pendente", em: Date.now() });
-  }
-  else if (op === "encerrar") { s.status = "encerrado"; s.fimEm = Date.now(); }
-  await supGravar(env, s);
-  return json({ ok: true, sessao: s, erros: await errosDoCelular(env, s.codigo) });
-}
-
 async function admin(req, url, env) {
   if (!env.ADMIN_TOKEN || !igual(req.headers.get("x-admin"), env.ADMIN_TOKEN)) return json({ erro: "Token do painel incorreto." }, 401);
   const rota = url.pathname.slice(7);
-  if (rota === "suporte") return await suporteAdmin(req, url, env);
   if (rota === "resumo") {
     const nomes = await listar(env, "pedido:", 3000);
     const pedidos = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean);
@@ -1514,9 +1419,6 @@ export default {
     if (m === "POST" && p === "/botoes") return await botoesPublicar(req, env);
     if (m === "GET" && p === "/avaliacoes") return await avaliacoes(env);
     if (m === "POST" && p === "/relato") return await relato(req, env);
-    if (m === "POST" && p === "/suporte/pedir") return await suportePedir(req, env);
-    if (m === "GET" && p === "/suporte/estado") return await suporteEstado(url, env);
-    if (m === "POST" && p === "/suporte/responder") return await suporteResponder(req, env);
     if (m === "POST" && p === "/pirata") return await pirata(req, env);
     if (p === "/nota") return await nota(req, url, env);
       if (m === "POST" && p === "/evento") return await evento(req, env);
