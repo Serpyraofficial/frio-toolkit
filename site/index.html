@@ -120,18 +120,45 @@ h1{font-weight:500;font-size:clamp(38px,5.2vw,70px);line-height:.98;letter-spaci
 .ponte:before{content:"";position:absolute;top:8%;bottom:8%;left:50%;border-left:2px dashed #3A3480}
 .ponte .mais{position:relative;z-index:1;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#07081A;border:2px solid var(--lima);color:var(--lima);font-family:var(--fd);font-weight:900;font-size:28px;box-shadow:0 0 30px rgba(200,255,107,.35)}
 .ponte .vert{position:relative;z-index:1;writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--fp);font-size:20px;letter-spacing:.12em;color:#A99CFF;background:#07081A;padding:10px 4px}
+/* no celular os dois ficam lado a lado, como no PC (telinhas menores) */
 @media(max-width:900px){
- .duo-g{grid-template-columns:1fr;gap:0}
- .ponte{flex-direction:row;padding:16px 0}
- .ponte:before{top:50%;bottom:auto;left:8%;right:8%;border-left:0;border-top:2px dashed #3A3480}
- .ponte .vert{writing-mode:horizontal-tb;transform:none;padding:4px 10px}
- .lado-palco{height:500px}
- .lado .cel-hero{width:220px!important}
- .lado .cel-hero .app-mini{--k:.5128}
+ .duo-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;position:relative;align-items:stretch}
+ .ponte{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;padding:0;gap:0;z-index:3;pointer-events:none}
+ .ponte:before{content:none}
+ .ponte .vert{display:none}
+ .ponte .mais{width:46px;height:46px;font-size:24px}
+ .lado-in{align-items:center;text-align:center;padding:20px 16px 22px}
+ .lado-txt{min-height:0;max-width:none}
+ .lado-palco{height:420px;margin:12px 0 0}
+ .lado .cel-hero{width:250px!important;zoom:.74;transform:rotate(-4deg)}
+ .lado .cel-hero .app-mini{--k:.5897}
+ .lado .monitor{width:100%;transform:none}
+}
+@media(max-width:600px){
+ .duo{padding:34px 0 22px}
+ .duo-g{gap:8px}
+ .ponte .mais{width:36px;height:36px;font-size:19px;border-width:2px}
+ .lado{border-radius:16px}
+ .lado-bar{height:26px;font-size:14px;padding:0 9px}
+ .lado-in{padding:12px 9px 14px}
+ .lado-tit{font-size:18px!important}
+ .lado-txt{font-size:11.5px;margin-top:5px}
+ .lado-palco{height:250px}
+ .lado .cel-hero{zoom:.5}
+ .lado .b-grande{font-size:12px;padding:12px 6px;gap:5px;letter-spacing:-.01em}
+ .lado .b-grande svg{width:14px;height:14px}
+}
+@media(max-width:380px){
+ .lado-tit{font-size:16px!important}
+ .lado-txt{font-size:11px}
+ .lado-palco{height:220px}
+ .lado .cel-hero{zoom:.44}
+ .lado .b-grande{font-size:11px;padding:11px 4px;gap:4px}
+ .lado .b-grande svg{width:13px;height:13px}
 }
 .baixar-duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:22px auto 6px}
 .baixar-duo p{grid-column:1/-1;text-align:center;color:var(--tinta3);font-size:14.5px}
-@media(max-width:560px){.baixar-duo{grid-template-columns:1fr}}
+@media(max-width:600px){.baixar-duo{gap:8px}.baixar-duo .b{font-size:13px;padding:12px 8px}}
 /* ===== secao do PC ===== */
 .pc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .pc-card{background:#0F1036;border:1.5px solid var(--linha);border-radius:18px;overflow:hidden}
