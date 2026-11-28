@@ -93,7 +93,7 @@ namespace SerpyraPC
                 await SupResponder("encerrar"); SupPararTimer(); supStatus.Text = "Atendimento encerrado."; supPend.Children.Clear();
             });
             enc.HorizontalAlignment = HorizontalAlignment.Left; enc.Margin = new Thickness(0, 8, 0, 0);
-            ((TextBlock)((Border)enc.Content).Child).Foreground = T.B(T.Vermelho);
+            enc.Foreground = T.B(T.Vermelho);
             area.Children.Add(enc);
 
             SupPararTimer();
