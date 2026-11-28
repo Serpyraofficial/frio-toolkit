@@ -109,3 +109,11 @@ Ramo: `wip-5.18`. NADA disso está publicado. O servidor no ar ainda é a versã
 - Aba Automático: Modo Jogo automático (Pro; Vigia em Bandeja.cs olha processos novos dentro das pastas dos jogos de jogos.json e roda `turbo-auto`), painel por cima do jogo (Painel, Ctrl+Shift+F10, cantos), limpeza semanal (Pro, tarefa "SerpyraToolkit Limpeza" -> exe --limpeza-auto), abrir com o Windows (tarefa "SerpyraToolkit" -> --bandeja). Uma instância só (mutex + evento).
 - Telas nativas: Limpeza (limpeza-json/limpeza-fazer), Abrem com o Windows (inicio-json/inicio-set), Varredura (scan-json/scan-tratar; resultado em ProgramData\PC-Toolkit-Quarentena\ultimo-scan.xml), Quarentena, Histórico (lê os json do perfil), Novidades (lista em Telas2.cs: atualizar a cada versão).
 - CI testa as ações json no Windows e grava pc/dist/telas/json.txt.
+
+## Suporte ao vivo (branch wip-suporte, NAO lancado)
+- Print de erro do celular: sempre ligado, sem opcao de desligar (Monitor.printLigado()=true). App 5.25 (versionCode 88).
+- Servidor: /suporte/pedir, /suporte/estado, /suporte/responder (cliente); /admin/suporte (lista, ?codigo detalhe+erros, POST entrar/chat/acao/encerrar). Sessao em KV sup:<codigo>, TTL 24h.
+- Painel: aba Suporte (lista de chamados, Entrar nesse dispositivo, chat, botoes de acao, erros recentes com print, piloto/encerrar). Poll 3s quando na aba.
+- App celular: SuporteVivo.abrir (Menus > Manutencao > "Falar com o suporte" e Ajuda e contato). Texto de permissao do dono. Acoes: diagnostico, limpeza, raiox, otimizar, ram, dns, rede, temp (roda as funcoes existentes em modo auto temporario).
+- PC (2.2): SuportePc.cs (TelaSuporte, sidebar "Falar com o suporte"). Acoes via Ponte: diagnostico(resumo-json), limpeza(limpeza-auto), otimizar(otimizar-auto novo no app.ps1), rede(rede-json).
+- wip-suporte ja inclui o merge do PC 2.1 (wip-pc3). Lancar = merge wip-suporte -> android-app (deploy do servidor + publica APK 5.25 + PC 2.2). So com o ok do dono.
