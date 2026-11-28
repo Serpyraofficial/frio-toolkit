@@ -10,7 +10,7 @@ import org.json.JSONObject
  * Suporte ao vivo: o cliente pede ajuda, o dono "entra" (com permissao do cliente) e
  * dispara as proprias ferramentas do app aqui no aparelho, enquanto o cliente acompanha
  * e confirma cada passo. Nao controla a tela e nao usa Acessibilidade: so roda o que o
- * app ja sabe fazer. Conversa com o servidor por /suporte/*.
+ * app ja sabe fazer. Conversa com o servidor pelas rotas de suporte.
  */
 object SuporteVivo {
     private fun codigo() = Licenca.codigo()
