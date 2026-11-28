@@ -490,13 +490,18 @@ object Suporte {
 
     fun executar(con: Console) {
         con.titulo("Ajuda e contato")
-        val i = con.escolher("Qual é a dúvida?", FAQ.map { it.first } + "Nenhuma dessas: falar com o suporte")
+        val opcoes = listOf("Falar com o suporte ao vivo (a gente resolve com você)") + FAQ.map { it.first } + "Nenhuma dessas: mandar uma mensagem"
+        val i = con.escolher("Como podemos ajudar?", opcoes)
         if (i < 0) return
-        if (i < FAQ.size) {
-            con.subtitulo(FAQ[i].first)
-            con.linha(FAQ[i].second)
+        if (i == 0) { SuporteVivo.abrir(con); return }
+        val f = i - 1
+        if (f < FAQ.size) {
+            con.subtitulo(FAQ[f].first)
+            con.linha(FAQ[f].second)
             con.linha("")
-            if (!con.ask("Resolveu?", "Resolveu", "Ainda preciso de ajuda", importante = true)) contato(con)
+            if (!con.ask("Resolveu?", "Resolveu", "Ainda preciso de ajuda", importante = true)) {
+                if (con.ask("Quer falar com o suporte ao vivo agora?", "Suporte ao vivo", "Mandar mensagem")) SuporteVivo.abrir(con) else contato(con)
+            }
             return
         }
         contato(con)

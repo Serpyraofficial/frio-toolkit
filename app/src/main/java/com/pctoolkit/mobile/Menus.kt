@@ -115,6 +115,7 @@ object Menus {
         Item("Restaurar backup das configurações", "Traz tudo de volta neste ou em outro celular", B, T.verde, acao = { Backup.importar(it) }),
         Item("Cuidados automáticos", listOfNotNull(if (Automatico.limpezaLigada()) "limpeza semanal" else null, if (Automatico.calorLigado()) "alerta de calor" else null, if (Automatico.pesadoLigado()) "app pesado" else null).joinToString(", ").ifEmpty { "Limpeza semanal e alertas de calor e app pesado" }, M, T.verde, "Novo", T.verde, acao = { Automatico.executar(it) }),
         Item("Tamanho da letra", "Deixe o texto do app maior", M, T.cinza, acao = { Letra.executar(it) }),
+        Item("Falar com o suporte", "A gente entra (com a sua permissão) e resolve com você", M, T.ciano, "Novo", T.verde, acao = { SuporteVivo.abrir(it) }),
         Item("Ajuda e contato", "Perguntas frequentes e falar com o suporte", M, T.azul, acao = { Suporte.executar(it) }),
         Item("Relatar um problema", "Mande uma mensagem direto para a gente", M, T.azul, "Novo", T.verde, acao = { Relatar.executar(it) }),
         Item("Avaliar o app", "Dê sua nota e comente no site", M, T.amarelo, acao = { Avaliar.abrir(it.ctx); it.ok("Abrindo a página de avaliações") }),
