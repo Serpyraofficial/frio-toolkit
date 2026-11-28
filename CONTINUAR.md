@@ -104,3 +104,8 @@ Ramo: `wip-5.18`. NADA disso está publicado. O servidor no ar ainda é a versã
 - Menus numerados do PC-Toolkit viram botoes (Execucao.cs).
 - Servicos.cs: /aviso, /promo, /mensagens com ?plataforma=pc; /pc/versao -> atualizacao automatica com sha256.
 - Lancar = merge wip-pc2 -> android-app (o CI publica pc/dist/versao.json 2.0). So com o ok do dono.
+
+## PC 2.1 (branch wip-pc3)
+- Aba Automático: Modo Jogo automático (Pro; Vigia em Bandeja.cs olha processos novos dentro das pastas dos jogos de jogos.json e roda `turbo-auto`), painel por cima do jogo (Painel, Ctrl+Shift+F10, cantos), limpeza semanal (Pro, tarefa "SerpyraToolkit Limpeza" -> exe --limpeza-auto), abrir com o Windows (tarefa "SerpyraToolkit" -> --bandeja). Uma instância só (mutex + evento).
+- Telas nativas: Limpeza (limpeza-json/limpeza-fazer), Abrem com o Windows (inicio-json/inicio-set), Varredura (scan-json/scan-tratar; resultado em ProgramData\PC-Toolkit-Quarentena\ultimo-scan.xml), Quarentena, Histórico (lê os json do perfil), Novidades (lista em Telas2.cs: atualizar a cada versão).
+- CI testa as ações json no Windows e grava pc/dist/telas/json.txt.
