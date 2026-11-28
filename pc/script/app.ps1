@@ -417,6 +417,20 @@ function Historico-Json {
     Saida-Json ([pscustomobject]@{ bench = @(Load-JsonLista $script:BenchFile | Select-Object -Last 60); sessoes = @(Load-JsonLista $script:HistFile | Select-Object -Last 60); perfil = [string](Load-Config).PerfilJogo })
 }
 
+function Otimizar-Auto {
+    $lista = @(Get-ChecagensFps)
+    $cfg = Load-Config
+    $antes = [int]$cfg.UltimaNotaFps
+    $alvos = @($lista | Where-Object { $_.Fix -and $_.Auto })
+    $n = 0
+    foreach ($c in $alvos) { try { & $c.Fix $c.Arg; $n++ } catch { } }
+    $l2 = @(Get-ChecagensFps); $tot = 0; $ok = 0
+    foreach ($c in $l2) { if ($c.Estado -ne 'INFO') { $tot += $c.Peso; if ($c.Estado -eq 'OK') { $ok += $c.Peso } } }
+    $nota = 100; if ($tot -gt 0) { $nota = [int][math]::Round(($ok / $tot) * 100, 0) }
+    $cfg | Add-Member -NotePropertyName UltimaNotaFps -NotePropertyValue $nota -Force; Save-Config $cfg
+    Saida-Json ([pscustomobject]@{ corrigidos = $n; nota = $nota; antes = $antes })
+}
+
 # ---------- o que a janela pode pedir ----------
 $acoes = @{
     'raiox'         = { RaioX-Fps }
@@ -468,6 +482,7 @@ $acoes = @{
     'turbo-auto'    = { Turbo-Auto }
     'perfil-set'    = { Perfil-Set }
     'historico-json'= { Historico-Json }
+    'otimizar-auto'  = { Otimizar-Auto }
 }
 
 if (-not (Test-Admin)) {
