@@ -75,6 +75,34 @@ namespace SerpyraPC
                 col.Children.Add(T.Cartao(dp, T.Azul, T.Surface2));
             }
 
+            // novidades da versao (uma vez) e resultado da limpeza automatica
+            if (Config.Txt("novidades_vistas") != Programa.Versao && Novidades.Length > 0)
+            {
+                var dp = new DockPanel();
+                var x = new Button { Content = "×", Style = (Style)Application.Current.Resources["Aba"], FontSize = 22, Padding = new Thickness(10, 0, 10, 2), Foreground = T.B(T.Texto2), VerticalAlignment = VerticalAlignment.Top };
+                T.AutomationProperties(x, "Fechar novidades");
+                x.Click += (s, e) => { Config.Set("novidades_vistas", Programa.Versao); TelaInicio(); };
+                DockPanel.SetDock(x, Dock.Right); dp.Children.Add(x);
+                var tx = new StackPanel();
+                tx.Children.Add(new TextBlock { Text = "NOVIDADES DA VERSÃO " + Novidades[0].versao, FontFamily = T.Pixel, FontSize = 20, Foreground = T.B(T.Verde) });
+                foreach (var it in Novidades[0].itens.Take(4)) { var li = T.Txt("★  " + it, 14.5, T.Texto); li.Margin = new Thickness(0, 3, 0, 0); tx.Children.Add(li); }
+                var bv = T.Botao("Ver tudo", "Linha", () => { Config.Set("novidades_vistas", Programa.Versao); Abrir(TelaNovidades); }); bv.HorizontalAlignment = HorizontalAlignment.Left; bv.Padding = new Thickness(14, 6, 14, 6); bv.Margin = new Thickness(0, 10, 0, 0);
+                tx.Children.Add(bv);
+                dp.Children.Add(tx);
+                col.Children.Add(T.Cartao(dp, T.Verde, T.Surface2));
+            }
+            if (Config.Bool("limpeza_aviso"))
+            {
+                var dp = new DockPanel();
+                var x = new Button { Content = "×", Style = (Style)Application.Current.Resources["Aba"], FontSize = 22, Padding = new Thickness(10, 0, 10, 2), Foreground = T.B(T.Texto2) };
+                x.Click += (s, e) => { Config.Set("limpeza_aviso", false); TelaInicio(); };
+                DockPanel.SetDock(x, Dock.Right); dp.Children.Add(x);
+                var ic = T.IconeQuadrado("vassoura", T.Azul, 40); ic.Margin = new Thickness(0, 0, 14, 0); DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
+                var t = T.Txt("Limpeza automática da semana: " + Config.Txt("limpeza_ultima"), 15.5, T.Texto, FontWeights.SemiBold); t.VerticalAlignment = VerticalAlignment.Center;
+                dp.Children.Add(t);
+                col.Children.Add(T.Cartao(dp, T.Azul, T.Surface2));
+            }
+
             // Raio-X + resumo do PC
             var g = new Grid { Margin = new Thickness(0, 0, 0, 12) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
@@ -119,7 +147,7 @@ namespace SerpyraPC
             col.Children.Add(T.Secao("Ações rápidas"));
             var ug = new UniformGrid { Columns = 4 };
             ug.Children.Add(Rapida("medir_fps.exe", "fps", T.Verde, "Medir FPS", "Média, 1% low e engasgos", () => Rodar("bench", "Medir FPS", true), true));
-            ug.Children.Add(Rapida("limpeza.exe", "vassoura", T.Azul, "Limpeza rápida", "Libera espaço com segurança", () => Rodar("limparapida", "Limpeza rápida", false), false));
+            ug.Children.Add(Rapida("limpeza.exe", "vassoura", T.Azul, "Limpeza", "Veja quanto dá para liberar", () => Abrir(TelaLimpeza), false));
             ug.Children.Add(Rapida("temperatura.exe", "termometro", T.Amarelo, "Temperatura", "CPU e placa de vídeo ao vivo", () => Abrir(TelaTemperatura), false));
             ug.Children.Add(Rapida("rede.exe", "wifi", T.Lilas, "Conexão", "Ping, jitter e perda", () => Abrir(TelaRede), false));
             col.Children.Add(ug);
@@ -231,9 +259,9 @@ namespace SerpyraPC
             catch { return 0; }
         }
 
-        async System.Threading.Tasks.Task Carregar(string acao, Action<Dictionary<string, object>> pronto, string arg = null)
+        async System.Threading.Tasks.Task Carregar(string acao, Action<Dictionary<string, object>> pronto, string arg = null, int segundos = 180, string arg2 = null)
         {
-            var d = await Ponte.Dados(acao, arg);
+            var d = await Ponte.Dados(acao, arg, segundos, arg2);
             pronto(d);
         }
 
@@ -349,13 +377,13 @@ namespace SerpyraPC
                 ("latencia", "Latência e resposta", "Menos atraso entre o clique e a tela", true, "raio", T.Amarelo),
                 ("tweaks", "Ajustes extras para jogos", "Prioridade, agendador e o que o Windows faz em segundo plano", true, "ferramenta", T.Azul),
                 ("conexao", "Internet para jogos", "Teste de conexão, DNS mais rápido e placa de rede", false, "wifi", T.Lilas),
-                ("historico", "Histórico de FPS", "Suas medições e sessões do Modo Jogo", false, "atualizar", T.Texto2),
+                ("historico", "Histórico de FPS", "Gráfico de antes x depois e suas sessões do Modo Jogo", false, "atualizar", T.Texto2),
                 ("modojogo", "Modo Jogo manual", "Para um jogo que não apareceu na lista", false, "jogo", T.Verde),
                 ("centralfps", "Central de FPS completa", "Todas as opções do PC-Toolkit num só lugar", true, "estrela", T.Verde),
             })
             {
                 var a = acao; var n = nome; var p = pro;
-                Action go = a == "raiox" ? (Action)(() => Abrir(TelaRaioX)) : a == "conexao" ? (Action)(() => Abrir(TelaRede)) : () => Rodar(a, n, p);
+                Action go = a == "raiox" ? (Action)(() => Abrir(TelaRaioX)) : a == "conexao" ? (Action)(() => Abrir(TelaRede)) : a == "historico" ? (Action)(() => Abrir(TelaHistorico)) : () => Rodar(a, n, p);
                 col.Children.Add(T.Item(nome, desc, pro, Licenca.Ativo, go, ic, cor));
             }
         }
@@ -388,6 +416,7 @@ namespace SerpyraPC
                 if (!modoFotos) _ = Carregar("jogos-json", d =>
                 {
                     jogosCache = Ponte.L(d, "jogos");
+                    if (d != null) Vigia.GuardarJogos(d);
                     if (pilha.Count > 0 && pilha[pilha.Count - 1] == (Action)TelaMeusJogos) desenhar();
                 });
             }
@@ -510,7 +539,7 @@ namespace SerpyraPC
             foreach (var (acao, nome, desc, pro, ic, cor) in new[]
             {
                 ("assistente", "Assistente: fazer tudo", "Limpeza + FPS + aparência + segurança, passo a passo", true, "estrela", T.Verde),
-                ("limpeza", "Limpeza do PC", "Padrão, profunda, simulação, arquivos grandes e downloads", false, "vassoura", T.Azul),
+                ("limpeza", "Limpeza do PC", "Veja quanto cada coisa ocupa e marque o que limpar", false, "vassoura", T.Azul),
                 ("ram", "Liberar memória", "Solta a memória presa antes de jogar", false, "memoria", T.Lilas),
                 ("temp", "Temperatura ao vivo", "CPU, placa de vídeo, memória e o que está pesando", false, "termometro", T.Amarelo),
                 ("temperatura", "Refrigeração e perfis frios", "Diagnóstico, perfis de energia frios e teste de estresse", false, "termometro", T.Amarelo),
@@ -522,7 +551,7 @@ namespace SerpyraPC
             })
             {
                 var a = acao; var n = nome; var p = pro;
-                Action go = a == "temp" ? (Action)(() => Abrir(TelaTemperatura)) : () => Rodar(a, n, p);
+                Action go = a == "temp" ? (Action)(() => Abrir(TelaTemperatura)) : a == "limpeza" ? (Action)(() => Abrir(TelaLimpeza)) : a == "inicializacao" ? (Action)(() => { if (!Licenca.Ativo) IrParaPro("Programas que abrem com o Windows é do Pro."); else Abrir(TelaInicializacao); }) : () => Rodar(a, n, p);
                 col.Children.Add(T.Item(nome, desc, pro, Licenca.Ativo, go, ic, cor));
             }
         }
@@ -535,12 +564,13 @@ namespace SerpyraPC
                 ("scan", "Varredura rápida", "Processos, rede e inicialização suspeitos", false, "olho", T.Verde),
                 ("scanfull", "Varredura completa", "Arquivos, contas, eventos e persistência", true, "escudo", T.Azul),
                 ("blindagem", "Blindagem", "VirusTotal e reforço do Defender e do SmartScreen", true, "escudo", T.Verde),
-                ("quarentena", "Quarentena", "O que foi isolado nas varreduras", false, "memoria", T.Amarelo),
+                ("quarentena", "Quarentena", "O que foi isolado nas varreduras: devolver ou apagar", false, "memoria", T.Amarelo),
                 ("seguranca", "Central de segurança", "Todas as opções de segurança", true, "estrela", T.Lilas),
             })
             {
                 var a = acao; var n = nome; var p = pro;
-                col.Children.Add(T.Item(nome, desc, pro, Licenca.Ativo, () => Rodar(a, n, p), ic, cor));
+                Action go = a == "scan" ? (Action)(() => Abrir(TelaVarreduraRapida)) : a == "scanfull" ? (Action)(() => { if (!Licenca.Ativo) IrParaPro("A varredura completa é do Pro."); else Abrir(TelaVarreduraCompleta); }) : a == "quarentena" ? (Action)(() => Abrir(TelaQuarentena)) : () => Rodar(a, n, p);
+                col.Children.Add(T.Item(nome, desc, pro, Licenca.Ativo, go, ic, cor));
             }
         }
 

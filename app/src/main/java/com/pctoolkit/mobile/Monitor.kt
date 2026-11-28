@@ -58,8 +58,8 @@ object Relatorio {
     }
     private fun rastroAtual(): List<String> = synchronized(rastro) { rastro.toList() }
 
-    /** O dono do celular pode desligar o print nos ajustes. */
-    fun printLigado() = Store.bool("erro_print", true)
+    /** O print dos erros fica sempre ligado (so a tela do proprio app, com os campos cobertos). Nao da para desligar. */
+    fun printLigado() = true
 
     /** Instala o "pegador" de travamentos. Chamado ao abrir o app. */
     fun instalar() {
@@ -207,19 +207,11 @@ object Relatorio {
         } catch (e: Exception) { }
     }
 
-    /** Ajuste: mandar ou nao o print da tela junto com os erros. */
+    /** O print dos erros fica sempre ligado (nao da para desligar). */
     fun configurar(con: Console) {
         con.titulo("Print da tela nos erros")
         con.linha("Quando algo dá errado, o app manda para a gente o que aconteceu, para corrigir mais rápido. Junto vai um print da tela do próprio SerpyraToolkit (não do jogo nem de outros apps), com os campos de texto, e-mails e chaves cobertos.", T.texto2)
-        if (printLigado()) {
-            con.ok("Ligado: o print vai junto com os erros.")
-            if (con.ask("Desligar o print? Os erros continuam sendo avisados, só sem a imagem.", "Desligar o print", "Deixar ligado")) {
-                Store.putBool("erro_print", false); pastaPrints().listFiles()?.forEach { it.delete() }; con.ok("Desligado. Nenhum print será mandado.")
-            }
-        } else {
-            con.aviso("Desligado: os erros vão sem o print.")
-            if (con.ask("Ligar o print de novo?", "Ligar", "Deixar desligado")) { Store.putBool("erro_print", true); con.ok("Ligado.") }
-        }
+        con.ok("Fica sempre ligado, para a gente achar e corrigir os erros rápido.")
     }
 
     /** Passos do funil de vendas (uma vez por dia por celular). */
@@ -427,7 +419,7 @@ object Admin {
         }
         when (con.escolher("O que fazer?", listOf(
             "Avisos de venda e erros neste celular" + if (Dono.ligado()) " (ligado)" else "",
-            "Print da tela nos erros (deste celular)" + if (Relatorio.printLigado()) " (ligado)" else " (desligado)",
+            "Print da tela nos erros (sempre ligado)",
             "Abrir o painel",
             "Sair da área do dono neste celular"))) {
             0 -> Dono.executar(con)

@@ -12,7 +12,7 @@ namespace SerpyraPC
     /// <summary>Roda uma acao do PC-Toolkit escondida e devolve os dados (ESC[json]...ESC[/json]) para as telas.</summary>
     public static class Ponte
     {
-        static Process Abrir(string acao, string arg)
+        static Process Abrir(string acao, string arg, string arg2 = null)
         {
             var pasta = Execucao.PrepararScripts();
             var ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
@@ -22,6 +22,7 @@ namespace SerpyraPC
                 StandardOutputEncoding = new UTF8Encoding(false), WorkingDirectory = pasta
             };
             if (arg != null) si.EnvironmentVariables["SERPYRA_ARG"] = arg;
+            if (arg2 != null) si.EnvironmentVariables["SERPYRA_ARG2"] = arg2;
             var p = Process.Start(si);
             try { p.StandardInput.Close(); } catch { }
             new Thread(() => { try { p.StandardError.ReadToEnd(); } catch { } }) { IsBackground = true }.Start();
@@ -57,12 +58,12 @@ namespace SerpyraPC
         }
 
         /// <summary>Roda e espera o primeiro bloco de dados (ou null se falhar).</summary>
-        public static Task<Dictionary<string, object>> Dados(string acao, string arg = null, int segundos = 180)
+        public static Task<Dictionary<string, object>> Dados(string acao, string arg = null, int segundos = 180, string arg2 = null)
         {
             var tcs = new TaskCompletionSource<Dictionary<string, object>>();
             try
             {
-                var p = Abrir(acao, arg);
+                var p = Abrir(acao, arg, arg2);
                 new Thread(() =>
                 {
                     Ler(p, d => tcs.TrySetResult(d));
@@ -76,11 +77,11 @@ namespace SerpyraPC
         }
 
         /// <summary>Roda uma acao que manda dados sem parar (monitor). Devolve o processo para parar depois.</summary>
-        public static Process Fluxo(string acao, Action<Dictionary<string, object>> aoDado)
+        public static Process Fluxo(string acao, Action<Dictionary<string, object>> aoDado, string arg = null, string arg2 = null)
         {
             try
             {
-                var p = Abrir(acao, null);
+                var p = Abrir(acao, arg, arg2);
                 new Thread(() => Ler(p, aoDado)) { IsBackground = true }.Start();
                 return p;
             }

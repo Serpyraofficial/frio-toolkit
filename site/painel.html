@@ -282,6 +282,19 @@ td{border-bottom-color:#262062}
  #relVer{position:absolute;left:0;top:0;width:100%;color:#000}
  #relVer .grade div,#relVer b{color:#000!important;background:#fff!important}
 }
+/* suporte ao vivo */
+.sp-item{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#07081A;border:1.5px solid #3A3480;border-radius:14px;padding:12px 14px;margin-bottom:10px;flex-wrap:wrap}
+.sp-item.novo{border-color:var(--menta);box-shadow:0 0 0 1px var(--menta) inset}
+.sp-item>div{min-width:0;flex:1 1 220px}
+.sp-tit{font-family:var(--fp);font-size:19px;color:var(--lilas);margin:14px 0 8px}
+.sp-chat{background:#07081A;border:1.5px solid #3A3480;border-radius:14px;padding:12px;max-height:340px;overflow:auto;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.sp-bolha{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.sp-bolha.eu{align-self:flex-end;background:var(--menta);color:#07081A;border-bottom-right-radius:4px}
+.sp-bolha.ele{align-self:flex-start;background:#12113A;border:1px solid #3A3480;border-bottom-left-radius:4px}
+.sp-acao-h{align-self:stretch;background:#12113A;border:1px dashed #3A3480;border-radius:12px;padding:8px 12px;font-size:13.5px;color:#B8BEF0}
+.sp-res{margin-top:4px;font-family:var(--fp);font-size:16px;color:#C8FF6B;white-space:pre-wrap}
+.sp-acoes-l{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.sp-erro{background:#07081A;border:1px solid #3A3480;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -326,6 +339,7 @@ td{border-bottom-color:#262062}
 </div></header>
 <nav class="abas" aria-label="Seções"><div class="w">
  <button class="aba-b on" data-ir="resumo"><svg class="i"><use href="#ic-resumo"/></svg><span class="rot">Resumo</span></button>
+ <button class="aba-b" data-ir="suporte"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Suporte</span><span class="bdg" id="spBadge" hidden></span></button>
  <button class="aba-b" data-ir="vendas"><svg class="i"><use href="#ic-pix"/></svg><span class="rot">Vendas</span></button>
  <button class="aba-b" data-ir="cortesia"><svg class="i"><use href="#ic-presente"/></svg><span class="rot">Cortesias</span></button>
  <button class="aba-b" data-ir="clientes"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Clientes</span></button>
@@ -604,6 +618,20 @@ td{border-bottom-color:#262062}
   <div class="er-nums" id="saude"><div class="vazio">Carregando…</div></div>
  </div>
 </section>
+<section class="aba" id="aba-suporte">
+ <div class="card">
+  <div class="card-t"><span class="ic"><svg class="i"><use href="#ic-pessoa"/></svg></span><h2>Suporte ao vivo</h2></div>
+  <div class="card-d">Quando um cliente pede ajuda pelo app (no celular ou no PC), o chamado aparece aqui. Clique em <b>Entrar nesse dispositivo</b>: ele confirma no aparelho e você resolve rodando as próprias ferramentas do app, com ele acompanhando e confirmando cada uma. Você nunca controla a tela nem entra sem a permissão dele.</div>
+  <div id="spLista"><div class="vazio">Carregando…</div></div>
+ </div>
+ <div class="card" id="spSessao" hidden>
+  <div id="spCab"></div>
+  <div class="sp-acoes-l" id="spBotoes"></div>
+  <div class="sp-chat" id="spChat"></div>
+  <div class="linha" style="margin-top:8px"><label style="flex:3 1 220px"><input id="spMsg" placeholder="Escrever para o cliente" maxlength="500"></label><button class="b" id="spEnviar" style="flex:0 0 auto">Enviar</button></div>
+  <div id="spErros"></div>
+ </div>
+</section>
 </main>
 <div class="lupa" id="lupa" hidden></div>
 </div>
@@ -639,7 +667,7 @@ td{border-bottom-color:#262062}
       var pq=r.pesquisa||{}, tot=Object.keys(pq).reduce(function(t,k){return t+pq[k]},0);
       $('pesq').innerHTML=tot?Object.keys(pq).sort(function(a,b){return pq[b]-pq[a]}).map(function(k){return '<div>'+esc(k)+' <b>'+pq[k]+'</b></div><div class="barra-motivo" style="width:'+Math.round(pq[k]*100/tot)+'%"></div>'}).join(''):'<p class="vazio">Ninguém respondeu ainda. A pergunta aparece no app quando o Pro comprado vence.</p>';
       if(r.aviso&&r.aviso.texto){$('aTxt').value=r.aviso.texto;$('aLink').value=r.aviso.link||'';msg($('msgAviso'),'Aviso no ar.','ok')}
-      ULTIMAS=r.ultimas||[]; cortesias(); funil(); erros(); promoAtual(); avisosAtuais(); mensagens(); relatos(); pirataria(); avaliacoesPainel(); usoPainel(); botoesPainel(); relatoriosPainel(); sitePainel(); saudePainel();
+      ULTIMAS=r.ultimas||[]; cortesias(); funil(); erros(); promoAtual(); avisosAtuais(); mensagens(); relatos(); pirataria(); avaliacoesPainel(); usoPainel(); botoesPainel(); relatoriosPainel(); sitePainel(); saudePainel(); suporte();
       api('GET','/admin/vencendo').then(function(v){
         $('tVence').innerHTML=v.vencendo.length?v.vencendo.map(function(x){return '<tr><td>'+esc(x.codigo.slice(0,4)+'-'+x.codigo.slice(4))+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.validade)+' ('+(x.dias<0?'venceu':x.dias===0?'hoje':'em '+x.dias+' dia(s)')+')</td><td>'+(x.email?'<a class="b l" style="padding:4px 10px;text-decoration:none" href="mailto:'+esc(x.email)+'?subject='+encodeURIComponent('Seu SerpyraToolkit Pro está vencendo')+'&body='+encodeURIComponent('Oi! Seu Pro vence em '+x.validade+'. Renovando pelo app agora você ganha 10% com o cupom RENOVA10.')+'">Mandar e-mail</a>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="vazio">Ninguém vencendo nos próximos dias.</td></tr>';
       }).catch(function(){});
@@ -967,6 +995,63 @@ td{border-bottom-color:#262062}
     var linhas=[cab.map(q).join(';')].concat(ULTIMAS.map(function(v){return [new Date(v.data).toLocaleString('pt-BR'),v.numero,v.plano,v.valor,v.cupom,v.email,v.codigo,v.validade].map(q).join(';')}));
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='vendas-serpyra-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
   };
+
+  // ---- suporte ao vivo ----
+  var SP={codigo:null};
+  var SP_NOMES={diagnostico:'Diagnóstico do aparelho',limpeza:'Limpeza rápida',raiox:'Raio-X e correção',otimizar:'Otimizar para jogos',ram:'Liberar memória',dns:'DNS mais rápido',rede:'Testar a conexão',temp:'Diagnóstico de temperatura'};
+  function spEstadoTxt(st){return st==='aberto'?'pediu ajuda, esperando você':st==='chamando'?'esperando o cliente permitir':st==='ativo'?'conectado':st==='encerrado'?'encerrado':st==='negado'?'o cliente não permitiu':st}
+  function suporte(){
+    return api('GET','/admin/suporte').then(function(r){
+      var ss=r.sessoes||[];
+      var abertos=ss.filter(function(s){return s.status==='aberto'||s.status==='chamando'}).length;
+      var bd=$('spBadge'); if(abertos){bd.textContent=abertos;bd.hidden=false}else bd.hidden=true;
+      $('spLista').innerHTML=ss.length?ss.map(function(s){
+        var cod=s.codigo.slice(0,4)+'-'+s.codigo.slice(4);
+        var novo=(s.status==='aberto'||s.status==='chamando');
+        var rot=s.status==='ativo'?'Continuar':s.status==='aberto'?'Entrar nesse dispositivo':'Abrir';
+        return '<div class="sp-item'+(novo?' novo':'')+'"><div><b>'+esc(cod)+'</b> · '+(s.plataforma==='pc'?'PC':'Celular')+' '+esc(s.modelo)+' · app v'+esc(s.versao)+'<br><span style="color:#B8BEF0">'+esc(s.mensagem||'(sem mensagem)')+'</span><br><small style="color:#8B90C2">'+spEstadoTxt(s.status)+' · '+esc(data(s.atualizado))+'</small></div><button class="b prin" data-sp="'+esc(s.codigo)+'">'+rot+'</button></div>';
+      }).join(''):'<div class="vazio">Nenhum pedido de suporte agora. Quando um cliente tocar em “Falar com o suporte” no app, ele aparece aqui.</div>';
+      [].forEach.call(document.querySelectorAll('[data-sp]'),function(b){b.onclick=function(){abrirSuporte(b.getAttribute('data-sp'))}});
+    }).catch(function(){});
+  }
+  function abrirSuporte(codigo){SP.codigo=codigo;$('spSessao').hidden=false;spCarregar(true);$('spSessao').scrollIntoView({behavior:'smooth',block:'start'});}
+  function spOp(op,extra){var c={op:op,codigo:SP.codigo};if(extra)for(var k in extra)c[k]=extra[k];return api('POST','/admin/suporte',c).then(function(){return spCarregar(false)}).catch(function(e){alert(e.message)});}
+  function spCarregar(full){
+    if(!SP.codigo) return Promise.resolve();
+    return api('GET','/admin/suporte?codigo='+SP.codigo).then(function(r){
+      var s=r.sessao; if(!s){$('spSessao').hidden=true;return}
+      var cod=s.codigo.slice(0,4)+'-'+s.codigo.slice(4), ativo=s.status==='ativo';
+      var acts=s.status==='aberto'||s.status==='negado'?'<button class="b prin" id="spEntrar">Entrar nesse dispositivo</button>':
+        s.status==='chamando'?'<span class="tag a">esperando o cliente permitir no aparelho…</span>':
+        ativo?'<span class="tag" style="background:#1F2E1A;color:#C8FF6B">conectado'+(s.piloto?' · piloto automático':'')+'</span>':
+        s.status==='encerrado'?'<span class="tag">encerrado</span>':'';
+      $('spCab').innerHTML='<div class="card-t"><span class="ic"><svg class="i"><use href="#ic-pessoa"/></svg></span><h2>'+esc(cod)+' · '+(s.plataforma==='pc'?'PC':'Celular')+'</h2></div>'+
+        '<div class="card-d">'+esc(s.modelo)+(s.android?' · Android '+esc(s.android):'')+' · app v'+esc(s.versao)+(s.pro?' · Pro':'')+'<br>Problema: <b>'+esc(s.mensagem||'—')+'</b></div>'+
+        '<div class="acao-l" style="margin-top:0">'+acts+((ativo||s.status==='chamando')?' <button class="b l" id="spEncerrar" style="color:var(--verm)">Encerrar</button>':'')+'</div>';
+      if($('spEntrar'))$('spEntrar').onclick=function(){this.disabled=true;spOp('entrar')};
+      if($('spEncerrar'))$('spEncerrar').onclick=function(){if(confirm('Encerrar o suporte deste cliente?'))spOp('encerrar')};
+      $('spBotoes').innerHTML=ativo?'<div class="sp-tit" style="width:100%">Rodar no aparelho do cliente (ele confirma cada uma):</div>'+(r.acoes||[]).map(function(a){return '<button class="b" data-ac="'+esc(a)+'">'+esc(SP_NOMES[a]||a)+'</button>'}).join(''):'';
+      [].forEach.call(document.querySelectorAll('[data-ac]'),function(b){b.onclick=function(){var a=b.getAttribute('data-ac');b.disabled=true;spOp('acao',{acao:a,rotulo:SP_NOMES[a]||a}).finally(function(){setTimeout(function(){b.disabled=false},1200)})}});
+      var itens=[];
+      (s.chat||[]).forEach(function(c){itens.push({em:c.em,tipo:'chat',de:c.de,txt:c.texto})});
+      (s.acoes||[]).forEach(function(a){itens.push({em:a.em||0,tipo:'acao',a:a})});
+      itens.sort(function(a,b){return (a.em||0)-(b.em||0)});
+      $('spChat').innerHTML=itens.length?itens.map(function(x){
+        if(x.tipo==='chat') return '<div class="sp-bolha '+(x.de==='dono'?'eu':'ele')+'">'+esc(x.txt)+'</div>';
+        var a=x.a, st=a.status==='feito'?'✓ feito':a.status==='negado'?'✗ o cliente não permitiu':a.status==='erro'?'✗ deu erro':'… esperando o cliente confirmar';
+        return '<div class="sp-acao-h"><b>'+esc(a.rotulo)+'</b> — '+st+(a.resultado?'<div class="sp-res">'+esc(a.resultado)+'</div>':'')+'</div>';
+      }).join(''):'<div class="vazio" style="margin:auto">Converse com o cliente e rode as correções acima. Ele vê tudo e confirma.</div>';
+      $('spChat').scrollTop=$('spChat').scrollHeight;
+      if(full){
+        var es=r.erros||[];
+        $('spErros').innerHTML='<div class="sp-tit">Erros recentes deste aparelho</div>'+(es.length?es.map(function(e){return '<div class="sp-erro"><b>'+esc(e.onde)+'</b>'+(e.tela?' · '+esc(e.tela):'')+'<br><small style="color:#B8BEF0">'+esc(e.msg||'')+'</small>'+(e.print?' · <a href="'+printUrl(e.print)+'" target="_blank" style="color:#A99CFF">ver print</a>':'')+'</div>'}).join(''):'<div class="vazio">Nenhum erro recente deste aparelho.</div>');
+      }
+      suporte();
+    }).catch(function(){});
+  }
+  $('spEnviar').onclick=function(){var v=$('spMsg').value.trim();if(!v||!SP.codigo)return;$('spMsg').value='';spOp('chat',{texto:v})};
+  $('spMsg').onkeydown=function(e){if(e.key==='Enter')$('spEnviar').click()};
+  setInterval(function(){try{if($('app').hidden)return;var naAba=document.getElementById('aba-suporte').classList.contains('on');if(naAba){suporte();if(SP.codigo&&!$('spSessao').hidden)spCarregar(false);}}catch(e){}},3000);
 
   // abas
   function irAba(n){

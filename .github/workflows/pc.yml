@@ -53,6 +53,17 @@ jobs:
           $o = "`n" | powershell -NoProfile -ExecutionPolicy Bypass -File ponte/app.ps1 -Acao historico 2>&1 | Out-String
           $o.Substring(0, [Math]::Min(1500, $o.Length)) | Set-Content pc/dist/telas/ponte.txt
           Get-Content pc/dist/telas/ponte.txt
+          # acoes de dados das telas novas: cada uma tem que devolver um bloco json
+          $r = ''
+          foreach ($a in 'inicio-json', 'quar-json', 'historico-json', 'limpeza-json', 'scan-json') {
+            $t = Get-Date
+            $o = '' | powershell -NoProfile -ExecutionPolicy Bypass -File ponte/app.ps1 -Acao $a 2>&1 | Out-String
+            $i = $o.IndexOf([char]27 + '[json]')
+            $s = [int]((Get-Date) - $t).TotalSeconds
+            if ($i -ge 0) { $r += "$a OK ($s s): " + $o.Substring($i + 7, [Math]::Min(400, $o.Length - $i - 7)) + "`n" } else { $r += "$a SEM JSON ($s s): " + $o.Substring([Math]::Max(0, $o.Length - 600)) + "`n" }
+          }
+          $r | Set-Content pc/dist/telas/json.txt
+          Get-Content pc/dist/telas/json.txt
 
       - name: Publicar o .exe
         shell: pwsh
@@ -62,7 +73,7 @@ jobs:
           Copy-Item saida/SerpyraToolkit.exe pc/dist/SerpyraToolkit-PC.exe
           $h = (Get-FileHash pc/dist/SerpyraToolkit-PC.exe -Algorithm SHA256).Hash.ToLower()
           $t = (Get-Item pc/dist/SerpyraToolkit-PC.exe).Length
-          @{ versao = '2.0'; sha256 = $h; tamanho = $t; arquivo = 'SerpyraToolkit-PC.exe' } | ConvertTo-Json | Set-Content pc/dist/versao.json -Encoding utf8
+          @{ versao = '2.2'; sha256 = $h; tamanho = $t; arquivo = 'SerpyraToolkit-PC.exe' } | ConvertTo-Json | Set-Content pc/dist/versao.json -Encoding utf8
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add pc/dist

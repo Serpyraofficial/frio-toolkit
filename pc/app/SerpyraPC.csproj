@@ -10,7 +10,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>icone.ico</ApplicationIcon>
     <StartupObject>SerpyraPC.Programa</StartupObject>
-    <Version>2.0.0</Version>
+    <Version>2.2.0</Version>
     <Product>SerpyraToolkit para PC</Product>
     <Company>SerpyraToolkit</Company>
     <Copyright>SerpyraToolkit</Copyright>
@@ -22,6 +22,8 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Security" />
     <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="fontes\*.ttf" />

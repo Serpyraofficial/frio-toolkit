@@ -94,7 +94,7 @@ namespace SerpyraPC
                 Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + bat + "\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
                 progresso("Atualizando… o programa abre de novo sozinho.");
                 await Task.Delay(400);
-                System.Windows.Application.Current.Shutdown();
+                Bandeja.Sair();
                 return "";
             }
             catch (Exception e) { return "Não consegui atualizar agora: " + e.Message; }

@@ -63,6 +63,7 @@ namespace SerpyraPC
         public static readonly string Pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SerpyraToolkit");
         static string Arq => Path.Combine(Pasta, "licenca.txt");
         static string ArqEstado => Path.Combine(Pasta, "estado.json");
+        public static string ArqEstadoPublico => ArqEstado;
 
         static string codigo;
         /// <summary>Codigo de 8 letras deste PC (sai do identificador do Windows, sempre o mesmo).</summary>
