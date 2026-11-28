@@ -16,7 +16,7 @@ namespace SerpyraPC
 {
     public static class Programa
     {
-        public const string Versao = "2.3";
+        public const string Versao = "2.4";
 
         [STAThread]
         public static void Main(string[] args)
@@ -121,7 +121,6 @@ namespace SerpyraPC
             var lcol = new DockPanel();
             var rodape = new StackPanel();
             rodape.Children.Add(AbaPequena("sino", "Novidades", () => Abrir(TelaNovidades)));
-            rodape.Children.Add(AbaPequena("chat", "Falar com o suporte", () => Abrir(TelaSuporte)));
             rodape.Children.Add(AbaPequena("chat", "Relatar um problema", () => Abrir(TelaRelatar)));
             rodape.Children.Add(AbaPequena("estrela", "Avaliar no site", () => Servicos.AbrirSite("#avaliacoes")));
             rodape.Children.Add(new TextBlock { Text = "v" + Programa.Versao + " · PC " + Licenca.CodigoBonito, FontFamily = T.Pixel, FontSize = 17, Foreground = T.B(T.Texto3), Margin = new Thickness(10, 8, 0, 2) });
@@ -280,7 +279,6 @@ namespace SerpyraPC
         /// <summary>Tela rolavel com titulo cromado e Voltar quando nao e a primeira da aba.</summary>
         StackPanel Pagina(string titulo, string sub, string nomeRastro = null)
         {
-            SupPararTimer();
             Relatorio.Passo(nomeRastro ?? titulo ?? abaAtual);
             var col = new StackPanel { Margin = new Thickness(6, 0, 12, 28), MaxWidth = 1000, HorizontalAlignment = HorizontalAlignment.Stretch };
             if (titulo != null)
@@ -363,7 +361,6 @@ namespace SerpyraPC
             passos.Add(() => Abrir(TelaHistorico)); espera(1); foto("historico");
             passos.Add(() => IrAba("auto")); espera(1); foto("automatico");
             passos.Add(() => Abrir(TelaNovidades)); foto("novidades");
-            passos.Add(() => Abrir(TelaSuporte)); espera(1); foto("suporte");
             passos.Add(() => IrAba("pro")); espera(1); foto("pro");
             passos.Add(() => Rodar("limpeza", "Limpeza do PC", false)); espera(4); foto("menu");
             passos.Add(() => { rodando?.Matar(); Ponte.Parar(fluxo); Application.Current.Shutdown(0); });
