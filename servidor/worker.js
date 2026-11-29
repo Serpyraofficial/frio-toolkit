@@ -1327,7 +1327,7 @@ async function admin(req, url, env) {
     if (Array.isArray(b.cats)) cats = b.cats.map(x => String(x || "").trim().slice(0, 40)).filter(Boolean);
     else if (b.categoria) { const c = String(b.categoria).trim().slice(0, 40); if (c) cats = [c]; }
     cats = [...new Set(cats)].slice(0, 20);
-    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: cats[0] || "", cats, tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), partes, link: partes[0].url, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: cats[0] || "", cats, tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), partes, link: partes[0].url, capa, destaque: !!b.destaque, downloads: antigo.downloads || 0, curtidas: antigo.curtidas || 0, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
     await env.PCT.put("bib:" + id, JSON.stringify(item));
     return json({ ok: true, item });
   }
@@ -1336,6 +1336,22 @@ async function admin(req, url, env) {
     await env.PCT.delete("bib:" + id);
     await env.PCT.delete("bibcapa:" + id);
     return json({ ok: true });
+  }
+  if (rota === "bibrelatos" && req.method === "GET") {
+    return json({ relatos: (await lerJson(env, "bibreports")) || [] });
+  }
+  if (rota === "bibrelatos" && req.method === "DELETE") {
+    await env.PCT.put("bibreports", JSON.stringify([]));
+    return json({ ok: true });
+  }
+  if (rota === "bibrecado" && req.method === "GET") {
+    return json({ recado: (await lerJson(env, "bibrecado")) || { texto: "", ativo: false } });
+  }
+  if (rota === "bibrecado" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const r = { texto: String(b.texto || "").trim().slice(0, 300), ativo: !!b.ativo, em: new Date().toISOString() };
+    await env.PCT.put("bibrecado", JSON.stringify(r));
+    return json({ ok: true, recado: r });
   }
   if (rota === "bibcategorias" && req.method === "GET") {
     return json({ categorias: (await lerJson(env, "bibcats")) || [] });
@@ -1441,11 +1457,36 @@ async function versao(env) {
 async function bibliotecaPublica(env) {
   const nomes = await listar(env, "bib:", 500);
   const itens = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean)
-    .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
-    .map(({ id, titulo, descricao, categoria, cats, tamanho, versao, link, partes, capa, atualizadoEm }) =>
-      ({ id, titulo, descricao, categoria, cats: cats || (categoria ? [categoria] : []), tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm }));
+    .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
+    .map(({ id, titulo, descricao, categoria, cats, tamanho, versao, link, partes, capa, atualizadoEm, downloads, curtidas, destaque }) =>
+      ({ id, titulo, descricao, categoria, cats: cats || (categoria ? [categoria] : []), tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm, downloads: downloads || 0, curtidas: curtidas || 0, destaque: !!destaque }));
   const categorias = (await lerJson(env, "bibcats")) || [];
-  return new Response(JSON.stringify({ itens, categorias }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
+  const recado = (await lerJson(env, "bibrecado")) || null;
+  return new Response(JSON.stringify({ itens, categorias, recado: (recado && recado.ativo && recado.texto) ? recado.texto : "" }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=30", ...CORS } });
+}
+
+async function bibInteragir(req, env, tipo) {
+  const b = await req.json().catch(() => ({}));
+  const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+  const it = id ? await lerJson(env, "bib:" + id) : null;
+  if (!it) return json({ ok: false }, 404);
+  if (tipo === "baixou") it.downloads = (it.downloads || 0) + 1;
+  else if (tipo === "curtir") it.curtidas = (it.curtidas || 0) + 1;
+  else if (tipo === "descurtir") it.curtidas = Math.max(0, (it.curtidas || 0) - 1);
+  await env.PCT.put("bib:" + id, JSON.stringify(it));
+  return json({ ok: true, downloads: it.downloads || 0, curtidas: it.curtidas || 0 });
+}
+
+async function bibReportar(req, env) {
+  const b = await req.json().catch(() => ({}));
+  const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+  const it = id ? await lerJson(env, "bib:" + id) : null;
+  if (!it) return json({ ok: false }, 404);
+  if (!(await limitar("bibrep-total", 120))) return json({ ok: true });
+  const lista = (await lerJson(env, "bibreports")) || [];
+  lista.unshift({ id, titulo: it.titulo, parte: String(b.parte || "").slice(0, 60), quando: new Date().toISOString() });
+  await env.PCT.put("bibreports", JSON.stringify(lista.slice(0, 100)));
+  return json({ ok: true });
 }
 async function bibliotecaCapa(url, env) {
   const id = String(url.searchParams.get("id") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
@@ -1527,6 +1568,10 @@ export default {
       if (m === "GET" && p === "/pc/versao") { const r = await github(env, "pc/dist/versao.json"); return new Response(r.ok ? await r.text() : "{}", { status: r.ok ? 200 : 502, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } }); }
       if (m === "GET" && p === "/biblioteca") return await bibliotecaPublica(env);
       if (m === "GET" && p === "/biblioteca/capa") return await bibliotecaCapa(url, env);
+      if (m === "POST" && p === "/biblioteca/baixou") return await bibInteragir(req, env, "baixou");
+      if (m === "POST" && p === "/biblioteca/curtir") return await bibInteragir(req, env, "curtir");
+      if (m === "POST" && p === "/biblioteca/descurtir") return await bibInteragir(req, env, "descurtir");
+      if (m === "POST" && p === "/biblioteca/reportar") return await bibReportar(req, env);
       if (m === "GET" && (p === "/" || p === "/index.html")) return Response.redirect("https://serpyratoolkit.pages.dev/", 302);
       if (p === "/saude") {
         const faltando = ["PURIN_KEY", "LICENCA_PRIV", "BREVO_KEY", "REMETENTE_EMAIL", "ADMIN_TOKEN"].filter(k => !env[k]);

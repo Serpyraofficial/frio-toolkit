@@ -234,6 +234,7 @@ class MainActivity : Activity() {
         Atualizador.agendar(this)
         Automatico.agendar(this)
         Thread { Conquistas.conferir() }.start()
+        if (Pro.ativo() && Biblioteca.itens == null) Thread { Biblioteca.carregar { runOnUiThread { if (Biblioteca.novidades() > 0) atualizarInicio() } } }.start()
         if (Vendedor.automatico()) Thread {
             val ult = Store.str("aviso_em").toLongOrNull() ?: 0L
             if (System.currentTimeMillis() - ult > 30 * 60_000L) {
@@ -448,7 +449,7 @@ class MainActivity : Activity() {
         CentralJogos.faixa(this)?.let { fx -> col.addView(Ui.secao(this, "Meus jogos")); col.addView(fx) }
         col.addView(Ui.secao(this, "Para jogar"))
         val itens = listOf(
-            Item("Biblioteca", "Jogos e arquivos para baixar", R.drawable.ic_jogo_jogo, T.lilas, if (Pro.ativo()) "" else "Pro", T.amarelo, tela = { it.abrirTela { it.telaBiblioteca() } }),
+            Item("Biblioteca", "Jogos e arquivos para baixar", R.drawable.ic_jogo_jogo, T.lilas, if (!Pro.ativo()) "Pro" else if (Biblioteca.novidades() > 0) "${Biblioteca.novidades()} novo" else "", if (!Pro.ativo()) T.amarelo else T.verde, tela = { it.abrirTela { it.telaBiblioteca() } }),
             Item("Preparar e jogar", "Memória, limpeza e Modo Jogo com um toque", R.drawable.ic_jogo, T.verde, acao = { Preparar.executar(it, null) }),
             Item("Modo Jogo", "FPS e calor na tela, sem notificações atrapalhando", R.drawable.ic_jogo, T.verde, acao = { ModoJogo.executar(it) }),
             Item("Teclado e controles", "Botões por cima do jogo, como num emulador", R.drawable.ic_jogo_teclado, T.lilas, acao = { TecladoJogo.iniciar(it) }),

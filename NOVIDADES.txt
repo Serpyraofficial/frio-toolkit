@@ -1,2 +1,4 @@
-- A Biblioteca de jogos passou a ser uma função do Pro
+- Biblioteca muito melhor: curtir, compartilhar, "meus downloads", recentes, ordenar e busca
+- Aviso de novidade e capa automática quando o jogo não tem capa
+- Avise com um toque se um link não estiver funcionando
 - Correções e melhorias
