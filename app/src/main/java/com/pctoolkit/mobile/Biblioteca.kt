@@ -240,8 +240,9 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
     linha.addView(t, Ui.peso())
     card.addView(linha)
 
+    val alvo = it
     card.isClickable = true
-    card.setOnClickListener { abrirTela { telaBibliotecaDetalhe(it) } }
+    card.setOnClickListener { abrirTela { telaBibliotecaDetalhe(alvo) } }
     return card
 }
 
