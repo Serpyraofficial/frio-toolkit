@@ -1,8 +1,8 @@
 {
- "versionCode": 95,
- "versionName": "5.32",
- "notas": "- A Biblioteca de jogos passou a ser uma função do Pro\n- Correções e melhorias",
- "sha256": "40c35bc4cb692a5313e9c7656a7277d9cf895629ba46bf4d125ec416471b6e76",
+ "versionCode": 96,
+ "versionName": "5.33",
+ "notas": "- Biblioteca muito melhor: curtir, compartilhar, \"meus downloads\", recentes, ordenar e busca\n- Aviso de novidade e capa automática quando o jogo não tem capa\n- Avise com um toque se um link não estiver funcionando\n- Correções e melhorias",
+ "sha256": "9b738c9b04a3abb1a480f28ab6c00cf52ad5c093fc37024c8c0c796da3fb1459",
  "tamanho": 4909245,
- "arquivo": "SerpyraToolkit-5.32-40c35bc4cb.apk"
+ "arquivo": "SerpyraToolkit-5.33-9b738c9b04.apk"
 }
