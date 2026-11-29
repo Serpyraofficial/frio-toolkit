@@ -25,17 +25,18 @@ Lista de ideias discutidas, para não se perder entre conversas. Riscar conforme
 - [x] Várias partes por jogo (Parte 1, Parte 2…)
 - [x] Capa + categorias + catálogo + painel
 
-## Funções de desempenho (próximos rounds)
-- [ ] 📱💻 Painel na tela jogando (FPS/temp/RAM/bateria em overlay)
-- [ ] 📱💻 Ping por servidor de jogo (por região)
-- [ ] 📱💻 Diagnóstico de lag (ping, jitter, perda → causa)
-- [ ] 📱💻 Modo foco / torneio (silencia tudo na partida)
-- [ ] 📱 Alerta de superaquecimento + "resfriar agora"
-- [ ] 📱 Saúde da bateria + dicas
-- [ ] 💻 Monitor de hardware ao vivo (CPU/GPU uso/temp/clock)
-- [ ] 💻 Plano "máximo desempenho" + limpar shader cache
-- [ ] 🔁 Manutenção automática semanal (com resumo)
-- [ ] 📱 Detector de apps que roubam desempenho em tempo real
+## Funções de desempenho
+- [x] 📱💻 Ping por servidor de jogo (por região) — NOVO (5.34 / 2.12)
+- [x] 📱💻 Painel na tela jogando — já existe: Modo Jogo (painel flutuante temp/bateria/RAM no Android) + Painel do PC
+- [x] 📱💻 Diagnóstico de lag — já existe: "Internet para jogos" (ping/jitter/perda + é o wifi ou a internet)
+- [x] 📱💻 Modo foco / torneio — já existe: "Modo campeonato" (bloqueia notificações/chamadas, brilho, memória, ping)
+- [x] 📱 Alerta de superaquecimento + resfriar — já existe: Modo Frio + alerta de calor fora do jogo
+- [x] 📱 Saúde da bateria + dicas — já existe: Manutenção > "Saúde do celular" (bateria, ciclos, saúde)
+- [x] 💻 Monitor de hardware ao vivo — já existe: Painel + Raio-X + Monitor em tempo real
+- [x] 💻 Plano "máximo desempenho" + limpar shader cache — já existe: powercfg de alto desempenho no Modo Jogo + limpeza de shader cache
+- [x] 🔁 Manutenção automática semanal — já existe: limpeza semanal automática
+- [x] 📱 Detector de apps que roubam desempenho — já existe: "Apps em segundo plano" + alerta de app pesado
+- [ ] 📱 Notificação push de jogo novo na Biblioteca (pendente — mexe no agendamento em 2º plano)
 
 ## Card de antes/depois de FPS
 - [x] Card compartilhável do Raio-X (Android)
