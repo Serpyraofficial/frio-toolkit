@@ -378,13 +378,14 @@ namespace SerpyraPC
                 ("latencia", "Latência e resposta", "Menos atraso entre o clique e a tela", true, "raio", T.Amarelo),
                 ("tweaks", "Ajustes extras para jogos", "Prioridade, agendador e o que o Windows faz em segundo plano", true, "ferramenta", T.Azul),
                 ("conexao", "Internet para jogos", "Teste de conexão, DNS mais rápido e placa de rede", false, "wifi", T.Lilas),
+                ("ping", "Ping por servidor de jogo", "Veja qual região tem o menor ping (BR, EUA, Europa…)", true, "wifi", T.Azul),
                 ("historico", "Histórico de FPS", "Gráfico de antes x depois e suas sessões do Modo Jogo", false, "atualizar", T.Texto2),
                 ("modojogo", "Modo Jogo manual", "Para um jogo que não apareceu na lista", false, "jogo", T.Verde),
                 ("centralfps", "Central de FPS completa", "Todas as opções do PC-Toolkit num só lugar", true, "estrela", T.Verde),
             })
             {
                 var a = acao; var n = nome; var p = pro;
-                Action go = a == "raiox" ? (Action)(() => Abrir(TelaRaioX)) : a == "conexao" ? (Action)(() => Abrir(TelaRede)) : a == "historico" ? (Action)(() => Abrir(TelaHistorico)) : () => Rodar(a, n, p);
+                Action go = a == "raiox" ? (Action)(() => Abrir(TelaRaioX)) : a == "conexao" ? (Action)(() => Abrir(TelaRede)) : a == "ping" ? (Action)(() => Abrir(TelaPingServidores)) : a == "historico" ? (Action)(() => Abrir(TelaHistorico)) : () => Rodar(a, n, p);
                 col.Children.Add(T.Item(nome, desc, pro, Licenca.Ativo, go, ic, cor));
             }
         }
