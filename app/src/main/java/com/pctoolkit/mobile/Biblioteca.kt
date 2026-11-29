@@ -9,6 +9,7 @@ import android.net.Uri
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -34,6 +35,7 @@ object Biblioteca {
     @Volatile var categorias: List<String> = emptyList()
     @Volatile var erro: String = ""
     var filtro: String = ""   // "" = Tudo; "__outros__" = sem categoria; senão o nome
+    var busca: String = ""
     private val memoria = HashMap<String, Bitmap>()
 
     fun carregar(onPronto: () -> Unit) {
@@ -140,6 +142,18 @@ fun MainActivity.telaBiblioteca() {
         setContentView(raiz(col)); return
     }
 
+    // busca por nome
+    val busca = EditText(this)
+    busca.hint = "Buscar jogo ou arquivo…"
+    busca.setText(Biblioteca.busca)
+    busca.setSelection(Biblioteca.busca.length)
+    busca.inputType = android.text.InputType.TYPE_CLASS_TEXT
+    busca.maxLines = 1
+    busca.setTextColor(T.texto); busca.setHintTextColor(T.texto3)
+    busca.background = Ui.forma(this, T.surface, 14, T.outline)
+    busca.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12))
+    col.addView(busca, Ui.linhaLp(this, 0, 10))
+
     // filtros por categoria
     val comItens = Biblioteca.categorias.filter { c -> lista.any { it.categoria == c } }
     val temOutros = lista.any { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
@@ -152,13 +166,29 @@ fun MainActivity.telaBiblioteca() {
         col.addView(sc, Ui.linhaLp(this, 0, 12))
     }
 
-    val mostrados = when {
-        Biblioteca.filtro.isEmpty() -> lista
-        Biblioteca.filtro == "__outros__" -> lista.filter { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
-        else -> lista.filter { it.categoria == Biblioteca.filtro }
+    val listaBox = Ui.vertical(this)
+    col.addView(listaBox)
+    fun pintar() {
+        listaBox.removeAllViews()
+        val q = Biblioteca.busca.trim().lowercase()
+        val porCat = when {
+            Biblioteca.filtro.isEmpty() -> lista
+            Biblioteca.filtro == "__outros__" -> lista.filter { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
+            else -> lista.filter { it.categoria == Biblioteca.filtro }
+        }
+        val mostrados = if (q.isEmpty()) porCat else porCat.filter {
+            it.titulo.lowercase().contains(q) || it.descricao.lowercase().contains(q) || it.categoria.lowercase().contains(q)
+        }
+        if (mostrados.isEmpty()) listaBox.addView(Ui.texto(this, if (q.isEmpty()) "Nada nesta categoria ainda." else "Nenhum jogo com esse nome.", 14f, T.texto3), Ui.linhaLp(this, 4, 0))
+        for (it in mostrados) listaBox.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
     }
-    if (mostrados.isEmpty()) col.addView(Ui.texto(this, "Nada nesta categoria ainda.", 14f, T.texto3), Ui.linhaLp(this, 4, 0))
-    for (it in mostrados) col.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
+    pintar()
+    busca.addTextChangedListener(object : android.text.TextWatcher {
+        override fun afterTextChanged(s: android.text.Editable?) { Biblioteca.busca = s?.toString() ?: ""; pintar() }
+        override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+        override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+    })
+
     for (it in lista) Biblioteca.marcarVisto(it)
     Store.putInt("bib_novidades", 0)
     setContentView(raiz(col))
