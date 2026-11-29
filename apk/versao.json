@@ -1,8 +1,8 @@
 {
- "versionCode": 94,
- "versionName": "5.31",
- "notas": "- Um jogo pode ficar em várias categorias ao mesmo tempo (ex.: PC e Android)\n- Correções e melhorias",
- "sha256": "5b96b2b6d0113bc622b64ca25370434f37c79f934b6c6405dbb0e8a3f90082fa",
+ "versionCode": 95,
+ "versionName": "5.32",
+ "notas": "- A Biblioteca de jogos passou a ser uma função do Pro\n- Correções e melhorias",
+ "sha256": "40c35bc4cb692a5313e9c7656a7277d9cf895629ba46bf4d125ec416471b6e76",
  "tamanho": 4909245,
- "arquivo": "SerpyraToolkit-5.31-5b96b2b6d0.apk"
+ "arquivo": "SerpyraToolkit-5.32-40c35bc4cb.apk"
 }
