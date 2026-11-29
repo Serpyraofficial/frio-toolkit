@@ -1,8 +1,8 @@
 inicio-json OK (1 s): "itens":[{"Nome":"AzureArcSetup","Comando":"C:\\Windows\\AzureArcSetup\\Systray\\AzureArcSysTray.exe","Origem":"Sistema","Apr":"HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run","Ativo":true,"Editor":"Microsoft Windows","Assinado":true},{"Nome":"SecurityHealth","Comando":"C:\\Windows\\system32\\SecurityHealthSystray.exe","Origem":"Sistema","Apr":"HKLM:\\SOFTWARE\
-quar-json OK (1 s): "itens":[]}[/json]
+quar-json OK (0 s): "itens":[]}[/json]
 
-historico-json OK (1 s): "bench":[],"sessoes":[],"perfil":"Maximo"}[/json]
+historico-json OK (0 s): "bench":[],"sessoes":[],"perfil":"Maximo"}[/json]
 
-limpeza-json OK (1 s): "livre":31282368512,"total":160939618304,"itens":[{"Nome":"Temp do usuario","Bytes":657119820,"Profundo":false,"Aberto":false},{"Nome":"Temp do Windows","Bytes":10255,"Profundo":false,"Aberto":false},{"Nome":"Dumps e relatorios de erro","Bytes":0,"Profundo":false,"Aberto":false},{"Nome":"Miniaturas","Bytes":1056304,"Profundo":false,"Aberto":false},{"Nome":"Cache de internet do Windows","Bytes":0,"
-scan-json OK (28 s): "modo":"Rapida","achados":[{"I":1,"Sev":3,"Cat":"Antivirus","Titulo":"Exclusao do Defender (pasta): D:\\","Detalhe":"Motivo: o Defender NAO verifica essa pasta. Mineradores e trojans adicionam exclusoes para se esconder. Se nao foi voce (ou um jogo/crack que voce instalou), remova.","TemAcao":true},{"I":2,"Sev":3,"Cat":"Antivirus","Titulo":"Protecao em tempo real do Windows Defender DESLIGADA","De
+limpeza-json OK (1 s): "livre":28192645120,"total":160939618304,"itens":[{"Nome":"Temp do usuario","Bytes":657119740,"Profundo":false,"Aberto":false},{"Nome":"Temp do Windows","Bytes":10255,"Profundo":false,"Aberto":false},{"Nome":"Dumps e relatorios de erro","Bytes":0,"Profundo":false,"Aberto":false},{"Nome":"Miniaturas","Bytes":1056304,"Profundo":false,"Aberto":false},{"Nome":"Cache de internet do Windows","Bytes":0,"
+scan-json OK (22 s): "modo":"Rapida","achados":[{"I":1,"Sev":3,"Cat":"Antivirus","Titulo":"Exclusao do Defender (pasta): D:\\","Detalhe":"Motivo: o Defender NAO verifica essa pasta. Mineradores e trojans adicionam exclusoes para se esconder. Se nao foi voce (ou um jogo/crack que voce instalou), remova.","TemAcao":true},{"I":2,"Sev":3,"Cat":"Antivirus","Titulo":"Protecao em tempo real do Windows Defender DESLIGADA","De
 
