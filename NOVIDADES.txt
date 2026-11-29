@@ -1,2 +1,3 @@
-- Logo e ícone novos
+- Biblioteca: baixe jogos e arquivos direto no app, com capas e categorias
+- Card de antes/depois do Raio-X para compartilhar
 - Correções e melhorias

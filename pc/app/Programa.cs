@@ -16,7 +16,7 @@ namespace SerpyraPC
 {
     public static class Programa
     {
-        public const string Versao = "2.5";
+        public const string Versao = "2.6";
 
         [STAThread]
         public static void Main(string[] args)
