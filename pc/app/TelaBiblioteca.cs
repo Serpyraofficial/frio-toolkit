@@ -59,8 +59,8 @@ namespace SerpyraPC
             T.AutomationProperties(busca, "Buscar jogo");
             col.Children.Add(busca);
 
-            var comItens = cats.Where(c => itens.Any(it => Ponte.S(it, "categoria") == c)).ToList();
-            var temOutros = itens.Any(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); });
+            var comItens = cats.Where(c => itens.Any(it => LerCats(it).Contains(c))).ToList();
+            var temOutros = itens.Any(it => { var cs = LerCats(it); return cs.Count == 0 || !cs.Any(c => cats.Contains(c)); });
             var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
             col.Children.Add(chips);
 
@@ -88,12 +88,12 @@ namespace SerpyraPC
                 var q = busca.Text.Trim().ToLowerInvariant();
                 IEnumerable<Dictionary<string, object>> porCat =
                     bibFiltro.Length == 0 ? itens :
-                    bibFiltro == "__outros__" ? itens.Where(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); }) :
-                    itens.Where(it => Ponte.S(it, "categoria") == bibFiltro);
+                    bibFiltro == "__outros__" ? itens.Where(it => { var cs = LerCats(it); return cs.Count == 0 || !cs.Any(c => cats.Contains(c)); }) :
+                    itens.Where(it => LerCats(it).Contains(bibFiltro));
                 var lista = (q.Length == 0 ? porCat : porCat.Where(it =>
                     Ponte.S(it, "titulo").ToLowerInvariant().Contains(q) ||
                     Ponte.S(it, "descricao").ToLowerInvariant().Contains(q) ||
-                    Ponte.S(it, "categoria").ToLowerInvariant().Contains(q))).ToList();
+                    LerCats(it).Any(c => c.ToLowerInvariant().Contains(q)))).ToList();
                 if (lista.Count == 0) grade.Children.Add(T.Txt(q.Length == 0 ? "Nada nesta categoria ainda." : "Nenhum jogo com esse nome.", 14, T.Texto3));
                 foreach (var it in lista) grade.Children.Add(CartaoBiblioteca(it));
             }
@@ -141,7 +141,7 @@ namespace SerpyraPC
 
             var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             t.Children.Add(T.Txt(Ponte.S(it, "titulo"), 17, T.Texto, FontWeights.Bold));
-            var meta = string.Join("   ·   ", new[] { Ponte.S(it, "categoria"), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
+            var meta = string.Join("   ·   ", new[] { string.Join(", ", LerCats(it)), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
             if (meta.Length > 0) { var m = T.Txt(meta, 12.5, T.Texto3); m.Margin = new Thickness(0, 4, 0, 0); t.Children.Add(m); }
             var partes = LerPartes(it);
             var qtd = partes.Count > 1 ? partes.Count + " partes para baixar" : "Toque para ver e baixar";
@@ -156,7 +156,7 @@ namespace SerpyraPC
 
         void TelaBibliotecaDetalhe(Dictionary<string, object> it)
         {
-            var meta = string.Join("   ·   ", new[] { Ponte.S(it, "categoria"), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
+            var meta = string.Join("   ·   ", new[] { string.Join(", ", LerCats(it)), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
             var col = Pagina(Ponte.S(it, "titulo"), meta, "biblioteca-item");
 
             var capa = Ponte.S(it, "capa");
@@ -190,6 +190,15 @@ namespace SerpyraPC
                 bb.Margin = new Thickness(0, 0, 0, 10); bb.HorizontalAlignment = HorizontalAlignment.Stretch;
                 col.Children.Add(bb);
             }
+        }
+
+        List<string> LerCats(Dictionary<string, object> it)
+        {
+            var l = new List<string>();
+            if (it.TryGetValue("cats", out var cv) && cv is System.Collections.IEnumerable en)
+                foreach (var x in en) { var s = Convert.ToString(x); if (!string.IsNullOrEmpty(s)) l.Add(s); }
+            if (l.Count == 0) { var c = Ponte.S(it, "categoria"); if (c.Length > 0) l.Add(c); }
+            return l;
         }
 
         List<Dictionary<string, object>> LerPartes(Dictionary<string, object> it)

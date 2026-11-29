@@ -1,3 +1,2 @@
-- Biblioteca: toque no jogo para ver a capa inteira e as opções de baixar
-- Busca por nome corrigida no PC
+- Um jogo pode ficar em várias categorias ao mesmo tempo (ex.: PC e Android)
 - Correções e melhorias
