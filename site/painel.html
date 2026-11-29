@@ -580,6 +580,7 @@ td{border-bottom-color:#262062}
  .bib-item .mt{color:var(--t3);font-size:12px}
  .bib-item .ac{display:flex;gap:6px;padding:0 10px 10px}
  .bib-item .ac button{flex:1;font-size:12px;min-height:34px;padding:6px 8px}
+ .bib-link{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
  </style>
  <div class="card">
   <div class="card-t"><span class="ic"><svg class="i"><use href="#ic-biblioteca"/></svg></span><h2>Adicionar à biblioteca</h2></div>
@@ -591,8 +592,10 @@ td{border-bottom-color:#262062}
    <label class="meia" style="width:120px">Tamanho<input id="bTam" maxlength="40" placeholder="Ex.: 30 GB"></label>
    <label class="meia" style="width:110px">Versão<input id="bVer" maxlength="40" placeholder="Ex.: 1.2"></label>
   </div>
-  <div class="linha">
-   <label style="flex:1 1 320px">Link de download (https)<input id="bLink" maxlength="2000" placeholder="https://... (o link onde a pessoa baixa)"></label>
+  <div class="linha" style="flex-direction:column;align-items:stretch;gap:8px">
+   <span style="font-size:13px;color:var(--t2)">Links de download (https) — um ou vários. Para dividir um jogo pesado, use Parte 1, Parte 2…</span>
+   <div id="bLinks"></div>
+   <button class="b l" id="btBibAddLink" type="button" style="align-self:flex-start">+ Adicionar outro link</button>
   </div>
   <div class="linha">
    <label style="flex:1 1 320px">Descrição<textarea id="bDesc" maxlength="4000" rows="3" placeholder="Do que se trata, requisitos, como instalar…"></textarea></label>
@@ -1013,20 +1016,35 @@ td{border-bottom-color:#262062}
 
   // biblioteca
   var BIB=[], BIB_CAPA='';
-  function bibLimpar(){['bId','bTit','bCat','bTam','bVer','bLink','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';msg($('msgBib'),'')}
+  function bibLinkRow(nome,url){
+    var row=document.createElement('div');row.className='bib-link';
+    var n=document.createElement('input');n.className='bl-nome';n.maxLength=40;n.placeholder='Nome (ex.: Parte 1)';n.value=nome||'';n.style.flex='0 0 170px';
+    var u=document.createElement('input');u.className='bl-url';u.maxLength=2000;u.placeholder='https://...';u.value=url||'';u.style.flex='1 1 220px';
+    var x=document.createElement('button');x.type='button';x.className='b l';x.textContent='✕';x.title='Remover';x.style.minHeight='40px';x.style.flex='0 0 auto';
+    x.onclick=function(){row.remove();if(!$('bLinks').children.length)bibLinkRow('','')};
+    row.appendChild(n);row.appendChild(u);row.appendChild(x);
+    $('bLinks').appendChild(row);
+  }
+  function bibLerLinks(){return [].map.call(document.querySelectorAll('#bLinks .bib-link'),function(r){return {nome:r.querySelector('.bl-nome').value.trim(),url:r.querySelector('.bl-url').value.trim()}}).filter(function(p){return p.url})}
+  function bibResetLinks(partes){$('bLinks').innerHTML='';if(partes&&partes.length)partes.forEach(function(p){bibLinkRow(p.nome,p.url)});else bibLinkRow('','')}
+  function bibLimpar(){['bId','bTit','bCat','bTam','bVer','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';bibResetLinks(null);msg($('msgBib'),'')}
   $('bCapaArq').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var img=new Image();img.onload=function(){var mx=800,r=Math.min(1,mx/img.width),w=Math.round(img.width*r),h=Math.round(img.height*r);var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var q=0.82,d=cv.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.4){q-=0.1;d=cv.toDataURL('image/jpeg',q)}BIB_CAPA=d;$('bCapaPrev').src=d;$('bCapaPrev').style.display='block';$('bCapaUrl').value=''};img.onerror=function(){msg($('msgBib'),'Não consegui ler essa imagem.','erro')};img.src=URL.createObjectURL(f)};
   $('bCapaUrl').oninput=function(){if(this.value){$('bCapaPrev').src=this.value;$('bCapaPrev').style.display='block';BIB_CAPA=''}};
   $('btBibNovo').onclick=bibLimpar;
+  $('btBibAddLink').onclick=function(){bibLinkRow('','')};
   $('btBibSalvar').onclick=function(){
-    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,link:$('bLink').value,descricao:$('bDesc').value};
+    var partes=bibLerLinks();
+    if(!partes.length){msg($('msgBib'),'Coloque pelo menos um link de download (https://).','erro');return}
+    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,partes:partes,descricao:$('bDesc').value};
     if(BIB_CAPA)corpo.capaData=BIB_CAPA; else if($('bCapaUrl').value)corpo.capaUrl=$('bCapaUrl').value;
     var b=this;b.disabled=true;msg($('msgBib'),'Salvando…');
     api('POST','/admin/biblioteca',corpo).then(function(){msg($('msgBib'),'Salvo!','ok');bibLimpar();bibCarregar()}).catch(function(e){msg($('msgBib'),e.message,'erro')}).finally(function(){b.disabled=false});
   };
   function bibCapaUrl(c){return c?(c.indexOf('/')===0?API+c:c):''}
-  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';$('bLink').value=it.link||'';$('bDesc').value=it.descricao||'';$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
+  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
   function bibExcluir(it){if(!confirm('Tirar "'+it.titulo+'" da biblioteca?'))return;api('DELETE','/admin/biblioteca?id='+encodeURIComponent(it.id)).then(function(){bibCarregar()}).catch(function(e){alert(e.message)})}
   function bibCarregar(){
+    if(!$('bLinks').children.length)bibResetLinks(null);
     return api('GET','/admin/biblioteca').then(function(r){
       BIB=r.itens||[];var g=$('bGrade');
       if(!BIB.length){g.innerHTML='<p class="vazio">Nada ainda. Adicione o primeiro item acima.</p>';return}

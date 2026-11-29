@@ -23,9 +23,11 @@ import java.net.URL
  * do dono (coisas que ele pode distribuir). O app so lista e abre o link.
  */
 object Biblioteca {
+    class Parte(val nome: String, val url: String)
     class Item(
         val id: String, val titulo: String, val descricao: String, val categoria: String,
-        val tamanho: String, val versao: String, val link: String, val capa: String, val atualizadoEm: String
+        val tamanho: String, val versao: String, val link: String, val partes: List<Parte>,
+        val capa: String, val atualizadoEm: String
     )
 
     @Volatile var itens: List<Item>? = null
@@ -41,11 +43,20 @@ object Biblioteca {
                     val l = ArrayList<Item>()
                     if (arr != null) for (i in 0 until arr.length()) {
                         val o = arr.getJSONObject(i)
+                        val link = o.optString("link")
+                        val partes = ArrayList<Parte>()
+                        val pa = o.optJSONArray("partes")
+                        if (pa != null) for (j in 0 until pa.length()) {
+                            val po = pa.optJSONObject(j) ?: continue
+                            val u = po.optString("url")
+                            if (u.isNotEmpty()) partes.add(Parte(po.optString("nome"), u))
+                        }
+                        if (partes.isEmpty() && link.isNotEmpty()) partes.add(Parte("", link))
                         l.add(
                             Item(
                                 o.optString("id"), o.optString("titulo"), o.optString("descricao"),
                                 o.optString("categoria"), o.optString("tamanho"), o.optString("versao"),
-                                o.optString("link"), o.optString("capa"), o.optString("atualizadoEm")
+                                link, partes, o.optString("capa"), o.optString("atualizadoEm")
                             )
                         )
                     }
@@ -151,7 +162,7 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
     val tituloL = Ui.horizontal(this)
     tituloL.addView(Ui.texto(this, it.titulo, 16.5f, T.texto, Ui.negrito), Ui.peso())
     val est = Biblioteca.estado(it)
-    if (est != 0) tituloL.addView(Ui.chip(this, if (est == 1) "NOVO" else "ATUALIZADO", T.verde))
+    if (est != 0) tituloL.addView(Ui.chip(this, if (est == 1) "NOVO" else "ATUALIZADO", if (est == 1) T.verde else T.azul))
     t.addView(tituloL)
 
     val meta = listOf(it.categoria, it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
@@ -166,17 +177,25 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
     linha.addView(t, Ui.peso())
     card.addView(linha)
 
-    card.addView(Ui.botao(this, "Baixar", T.verde, true) { baixarBiblioteca(it) }, Ui.linhaLp(this, 12, 0))
+    if (it.partes.size <= 1) {
+        val url = it.partes.firstOrNull()?.url ?: it.link
+        card.addView(Ui.botao(this, "Baixar", T.verde, true) { baixarBiblioteca(url) }, Ui.linhaLp(this, 12, 0))
+    } else {
+        for ((idx, p) in it.partes.withIndex()) {
+            val rotulo = if (p.nome.isNotEmpty()) "Baixar · ${p.nome}" else "Baixar parte ${idx + 1}"
+            card.addView(Ui.botao(this, rotulo, T.verde, idx == 0) { baixarBiblioteca(p.url) }, Ui.linhaLp(this, if (idx == 0) 12 else 8, 0))
+        }
+    }
     return card
 }
 
-private fun MainActivity.baixarBiblioteca(it: Biblioteca.Item) {
+private fun MainActivity.baixarBiblioteca(url: String) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.link)))
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (e: Exception) {
         try {
             val cb = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cb.setPrimaryClip(android.content.ClipData.newPlainText("Link para baixar", it.link))
+            cb.setPrimaryClip(android.content.ClipData.newPlainText("Link para baixar", url))
         } catch (e2: Exception) { }
     }
 }

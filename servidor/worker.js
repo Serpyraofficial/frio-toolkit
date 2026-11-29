@@ -1302,9 +1302,17 @@ async function admin(req, url, env) {
   if (rota === "biblioteca" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));
     const titulo = String(b.titulo || "").trim().slice(0, 120);
-    const link = String(b.link || "").trim().slice(0, 2000);
+    const partes = [];
+    if (Array.isArray(b.partes)) for (const p of b.partes.slice(0, 12)) {
+      const url = String((p && p.url) || "").trim().slice(0, 2000);
+      if (/^https:\/\//i.test(url)) partes.push({ nome: String((p && p.nome) || "").trim().slice(0, 40), url });
+    }
+    if (partes.length === 0) {
+      const link = String(b.link || "").trim().slice(0, 2000);
+      if (/^https:\/\//i.test(link)) partes.push({ nome: "", url: link });
+    }
     if (titulo.length < 2) return json({ erro: "Dê um título ao item." }, 400);
-    if (!/^https:\/\//i.test(link)) return json({ erro: "O link de download precisa começar com https://" }, 400);
+    if (partes.length === 0) return json({ erro: "Coloque pelo menos um link de download (https://)." }, 400);
     const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16) || idAleatorio(10).toLowerCase();
     const antigo = (await lerJson(env, "bib:" + id)) || {};
     let capa = antigo.capa || "";
@@ -1315,7 +1323,7 @@ async function admin(req, url, env) {
     } else if (typeof b.capaUrl === "string" && /^https:\/\//i.test(b.capaUrl)) {
       capa = b.capaUrl.slice(0, 2000);
     }
-    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: String(b.categoria || "").trim().slice(0, 40), tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), link, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: String(b.categoria || "").trim().slice(0, 40), tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), partes, link: partes[0].url, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
     await env.PCT.put("bib:" + id, JSON.stringify(item));
     return json({ ok: true, item });
   }
@@ -1394,8 +1402,8 @@ async function bibliotecaPublica(env) {
   const nomes = await listar(env, "bib:", 500);
   const itens = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean)
     .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
-    .map(({ id, titulo, descricao, categoria, tamanho, versao, link, capa, atualizadoEm }) =>
-      ({ id, titulo, descricao, categoria, tamanho, versao, link, capa, atualizadoEm }));
+    .map(({ id, titulo, descricao, categoria, tamanho, versao, link, partes, capa, atualizadoEm }) =>
+      ({ id, titulo, descricao, categoria, tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm }));
   return new Response(JSON.stringify({ itens }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
 }
 async function bibliotecaCapa(url, env) {
