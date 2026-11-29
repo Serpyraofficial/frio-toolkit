@@ -1,8 +1,8 @@
 {
- "versionCode": 96,
- "versionName": "5.33",
- "notas": "- Biblioteca muito melhor: curtir, compartilhar, \"meus downloads\", recentes, ordenar e busca\n- Aviso de novidade e capa automática quando o jogo não tem capa\n- Avise com um toque se um link não estiver funcionando\n- Correções e melhorias",
- "sha256": "9b738c9b04a3abb1a480f28ab6c00cf52ad5c093fc37024c8c0c796da3fb1459",
+ "versionCode": 97,
+ "versionName": "5.34",
+ "notas": "- Novo: Ping por servidor de jogo — veja qual região (BR, EUA, Europa…) tem o menor ping\n- Correções e melhorias",
+ "sha256": "46df7bbc207aabd0072dafca9605b70471570c327a3503e21bf71d00b481f48d",
  "tamanho": 4909245,
- "arquivo": "SerpyraToolkit-5.33-9b738c9b04.apk"
+ "arquivo": "SerpyraToolkit-5.34-46df7bbc20.apk"
 }
