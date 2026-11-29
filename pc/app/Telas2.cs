@@ -490,6 +490,10 @@ namespace SerpyraPC
         // ======================= NOVIDADES =======================
         public static readonly (string versao, string[] itens)[] Novidades =
         {
+            ("2.5", new[]
+            {
+                "Logo e ícone novos",
+            }),
             ("2.1", new[]
             {
                 "Modo Jogo automático: liga sozinho quando um jogo abre e desfaz quando fecha (Pro)",
