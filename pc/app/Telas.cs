@@ -367,7 +367,7 @@ namespace SerpyraPC
         {
             var col = Pagina("Jogos", "Steam, Epic, GOG, Ubisoft, EA, Rockstar, Riot, Xbox, Minecraft, FiveM e o jogo que estiver aberto.");
             col.Children.Add(BotaoGrande("PREPARAR E JOGAR", "Escolha um dos seus jogos e jogue no Modo Jogo TURBO", () => Abrir(TelaMeusJogos)));
-            col.Children.Add(T.Item("Biblioteca", "Jogos e arquivos para baixar", false, Licenca.Ativo, () => Abrir(TelaBiblioteca), "jogo", T.Lilas));
+            col.Children.Add(T.Item("Biblioteca", "Jogos e arquivos para baixar", true, Licenca.Ativo, () => Abrir(TelaBiblioteca), "jogo", T.Lilas));
             col.Children.Add(T.Secao("Para jogar melhor"));
             foreach (var (acao, nome, desc, pro, ic, cor) in new[]
             {

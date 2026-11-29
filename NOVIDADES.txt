@@ -1,2 +1,2 @@
-- Um jogo pode ficar em várias categorias ao mesmo tempo (ex.: PC e Android)
+- A Biblioteca de jogos passou a ser uma função do Pro
 - Correções e melhorias
