@@ -248,6 +248,102 @@ object Cartao {
         return f
     }
 
+    // --- fontes da marca (carregadas uma vez) ---
+    private var fDisp: Typeface? = null; private var fPix: Typeface? = null; private var fNorm: Typeface? = null
+    private fun carregarFontes(ctx: Context) {
+        if (fDisp != null) return
+        fun ou(nome: String, alt: Typeface): Typeface = try { Typeface.createFromAsset(ctx.assets, "fontes/$nome") } catch (e: Exception) { alt }
+        fDisp = ou("unbounded_black.ttf", Typeface.create(Typeface.DEFAULT, Typeface.BOLD))
+        fPix = ou("vt323.ttf", Typeface.MONOSPACE)
+        fNorm = ou("spacegrotesk.ttf", Typeface.DEFAULT)
+    }
+
+    private fun estrela(c: Canvas, cx: Float, cy: Float, tam: Float, cor: Int) {
+        val s = tam / 24f
+        fun x(v: Float) = cx + (v - 12f) * s; fun y(v: Float) = cy + (v - 12f) * s
+        val path = android.graphics.Path()
+        path.moveTo(x(12f), y(0f))
+        path.cubicTo(x(12f), y(10f), x(10f), y(12f), x(0f), y(12f))
+        path.cubicTo(x(10f), y(12f), x(12f), y(14f), x(12f), y(24f))
+        path.cubicTo(x(12f), y(14f), x(14f), y(12f), x(24f), y(12f))
+        path.cubicTo(x(14f), y(12f), x(12f), y(10f), x(12f), y(0f))
+        path.close()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = cor; c.drawPath(path, p)
+    }
+
+    /** Card "antes x depois" para postar. antes/depois sao notas 0..100 (ou FPS, com unidade). */
+    private fun gerarDuelo(ctx: Context, antes: Int, depois: Int, unidade: String, maxUn: Int): File {
+        carregarFontes(ctx)
+        val w = 1080; val h = 1350
+        val LIMA = 0xFFC8FF6B.toInt(); val AZUL = 0xFF8C7BFF.toInt(); val TINTA = 0xFFE9ECFF.toInt()
+        val T2 = 0xFFB8BEF0.toInt(); val T3 = 0xFF8B90C2.toInt(); val BOX = 0xFF0F1036.toInt(); val LINHA = 0xFF3A3480.toInt(); val CINZA = 0xFF7E86B8.toInt()
+        val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bm); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // fundo
+        p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xFF0C0E24.toInt(), 0xFF090A1C.toInt(), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+        p.shader = android.graphics.RadialGradient(170f, 360f, 620f, 0x558C7BFF.toInt(), 0x00000000, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+        p.shader = android.graphics.RadialGradient(940f, 980f, 560f, 0x33C8FF6B.toInt(), 0x00000000, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+        fun txt(s: String, x: Float, y: Float, tam: Float, cor: Int, tf: Typeface?, al: Paint.Align = Paint.Align.LEFT): Float {
+            p.color = cor; p.textSize = tam; p.typeface = tf; p.textAlign = al; c.drawText(s, x, y, p); return p.measureText(s)
+        }
+        // topo
+        estrela(c, 90f, 120f, 56f, LIMA)
+        txt("SerpyraToolkit", 128f, 142f, 52f, TINTA, fDisp)
+        txt("★ RAIO-X DE FPS", w - 60f, 138f, 42f, LIMA, fPix, Paint.Align.RIGHT)
+        // titulo (DEPOIS como palavra-heroi)
+        txt("MEU CELULAR", 72f, 300f, 54f, TINTA, fDisp)
+        txt("DEPOIS", 72f, 392f, 92f, LIMA, fDisp)
+        txt("DO SERPYRA", 72f, 462f, 54f, TINTA, fDisp)
+        txt(if (unidade == "FPS") "FPS medio — antes e depois de otimizar" else "Nota de desempenho — antes e depois de otimizar", 72f, 522f, 32f, T2, fNorm)
+        // caixas
+        fun caixa(x0: Float, x1: Float, rot: String, num: Int, corNum: Int, borda: Int, bw: Float) {
+            p.style = Paint.Style.FILL; p.color = BOX; c.drawRoundRect(RectF(x0, 560f, x1, 905f), 30f, 30f, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = bw; p.color = borda; c.drawRoundRect(RectF(x0 + bw / 2, 560f + bw / 2, x1 - bw / 2, 905f - bw / 2), 30f, 30f, p)
+            p.style = Paint.Style.FILL
+            val cx = (x0 + x1) / 2
+            txt(rot, cx, 648f, 40f, T3, fPix, Paint.Align.CENTER)
+            txt(num.toString(), cx, 810f, 150f, corNum, fDisp, Paint.Align.CENTER)
+            txt(if (unidade == "FPS") "FPS" else "/$maxUn", cx, 875f, 34f, T3, fPix, Paint.Align.CENTER)
+        }
+        caixa(60f, 430f, "ANTES", antes, CINZA, LINHA, 3f)
+        caixa(650f, 1020f, "DEPOIS", depois, LIMA, LIMA, 4f)
+        // meio: ganho + seta
+        val ganho = depois - antes
+        txt((if (ganho >= 0) "+" else "") + ganho, 540f, 700f, 58f, LIMA, fDisp, Paint.Align.CENTER)
+        val tri = android.graphics.Path(); tri.moveTo(505f, 735f); tri.lineTo(575f, 765f); tri.lineTo(505f, 795f); tri.close()
+        p.color = LIMA; c.drawPath(tri, p)
+        txt(if (unidade == "FPS") "fps" else "pontos", 540f, 845f, 30f, T3, fPix, Paint.Align.CENTER)
+        // barra
+        p.color = 0xFF16173E.toInt(); c.drawRoundRect(RectF(60f, 960f, 1020f, 992f), 16f, 16f, p)
+        val frac = (depois.toFloat() / maxUn.coerceAtLeast(1)).coerceIn(0.03f, 1f)
+        p.shader = LinearGradient(60f, 0f, 1020f, 0f, AZUL, LIMA, Shader.TileMode.CLAMP)
+        c.drawRoundRect(RectF(60f, 960f, 60f + 960f * frac, 992f), 16f, 16f, p); p.shader = null
+        // indicacao
+        p.color = 0x14FFFFFF; c.drawRoundRect(RectF(110f, 1060f, w - 110f, 1210f), 28f, 28f, p)
+        txt("Ganhe 10% no Pro com o meu codigo", w / 2f, 1120f, 34f, T2, fNorm, Paint.Align.CENTER)
+        txt("IND" + Licenca.codigo(), w / 2f, 1185f, 56f, LIMA, fDisp, Paint.Align.CENTER)
+        txt("serpyratoolkit.pages.dev", w / 2f, 1290f, 38f, T3, fPix, Paint.Align.CENTER)
+        val dir = File(ctx.cacheDir, "compartilhar"); dir.mkdirs()
+        val f = File(dir, "duelo.png")
+        f.outputStream().use { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bm.recycle(); return f
+    }
+
+    fun compartilharDuelo(ctx: Context, antes: Int, depois: Int, unidade: String = "nota", maxUn: Int = 100) {
+        try {
+            gerarDuelo(ctx, antes, depois, unidade, maxUn)
+            val uri = Uri.parse("content://" + ctx.packageName + ".imagens/duelo.png")
+            val g = depois - antes
+            val texto = if (unidade == "FPS")
+                "Ganhei $g FPS no SerpyraToolkit (de $antes para $depois) 🎮 Testa o seu: serpyratoolkit.pages.dev · codigo IND${Licenca.codigo()} = 10% no Pro."
+            else "Meu celular foi de $antes para $depois/100 no SerpyraToolkit 🎮 Testa o seu: serpyratoolkit.pages.dev · codigo IND${Licenca.codigo()} = 10% no Pro."
+            val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, texto)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            ctx.startActivity(Intent.createChooser(i, "Compartilhar o antes e depois").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) { Relatorio.falha("duelo", e) }
+    }
+
     fun compartilhar(ctx: Context, nota: Int) {
         try {
             gerar(ctx, nota)
