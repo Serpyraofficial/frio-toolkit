@@ -146,7 +146,7 @@ namespace SerpyraPC
         void CarregarCapa(Image img, string url)
         {
             if (bibCapas.TryGetValue(url, out var cached)) { img.Source = cached; return; }
-            var full = url.StartsWith("/") ? Licenca.URL + url : url;
+            var full = url.StartsWith("/") ? Servidor.URL + url : url;
             Task.Run(async () =>
             {
                 try
