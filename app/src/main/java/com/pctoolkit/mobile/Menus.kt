@@ -71,6 +71,7 @@ object Menus {
 
     fun rede() = Menu("Rede para jogos", "Conexão: " + Rede.tipo(PcApp.ctx), RD, T.ciano, listOf(
         Item("Teste de conexão para jogos", "Ping, jitter e perda até o roteador e a internet", RD, T.ciano, "Recomendado", T.verde, acao = { Rede.testeCompleto(it) }),
+        Item("Ping por servidor de jogo", "Veja qual região tem o menor ping (BR, EUA, Europa…)", RD, T.ciano, selo(!Pro.ativo(), "Pro"), T.amarelo, acao = { PingServidores.executar(it) }),
         Item("Teste de velocidade", "Download e upload", RD, T.ciano, acao = { Rede.velocidade(it) }),
         Item("DNS mais rápido", "Testa 5 servidores e configura o melhor", RD, T.azul, selo(!Pro.ativo(), "Pro"), T.amarelo, acao = { Rede.dns(it) }),
         Item("Informações do Wi-Fi", "Sinal, faixa e velocidade do link", RD, T.azul, acao = { it.titulo("Wi-Fi"); Rede.infoWifi(it) })

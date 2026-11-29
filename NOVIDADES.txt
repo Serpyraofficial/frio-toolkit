@@ -1,4 +1,2 @@
-- Biblioteca muito melhor: curtir, compartilhar, "meus downloads", recentes, ordenar e busca
-- Aviso de novidade e capa automática quando o jogo não tem capa
-- Avise com um toque se um link não estiver funcionando
+- Novo: Ping por servidor de jogo — veja qual região (BR, EUA, Europa…) tem o menor ping
 - Correções e melhorias
