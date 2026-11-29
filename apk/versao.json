@@ -1,8 +1,8 @@
 {
- "versionCode": 90,
- "versionName": "5.27",
- "notas": "- Logo e ícone novos\n- Correções e melhorias",
- "sha256": "d740b9a06fcd11de30c5e1fbb5be0d7f7108f7880488f27daf72502deee6c079",
- "tamanho": 4892861,
- "arquivo": "SerpyraToolkit-5.27-d740b9a06f.apk"
+ "versionCode": 91,
+ "versionName": "5.28",
+ "notas": "- Biblioteca: baixe jogos e arquivos direto no app, com capas e categorias\n- Card de antes/depois do Raio-X para compartilhar\n- Correções e melhorias",
+ "sha256": "ab1e9920259998f1abd137686614fb17a0f57c56024e1e74062ea5af5f2e2b90",
+ "tamanho": 4909245,
+ "arquivo": "SerpyraToolkit-5.28-ab1e992025.apk"
 }
