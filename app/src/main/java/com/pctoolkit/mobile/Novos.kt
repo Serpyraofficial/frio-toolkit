@@ -260,7 +260,8 @@ object Cartao {
 
     private fun estrela(c: Canvas, cx: Float, cy: Float, tam: Float, cor: Int) {
         val s = tam / 24f
-        fun x(v: Float) = cx + (v - 12f) * s; fun y(v: Float) = cy + (v - 12f) * s
+        fun x(v: Float) = cx + (v - 12f) * s
+        fun y(v: Float) = cy + (v - 12f) * s
         val path = android.graphics.Path()
         path.moveTo(x(12f), y(0f))
         path.cubicTo(x(12f), y(10f), x(10f), y(12f), x(0f), y(12f))
