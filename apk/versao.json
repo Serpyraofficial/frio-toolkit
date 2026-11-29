@@ -1,8 +1,8 @@
 {
- "versionCode": 92,
- "versionName": "5.29",
- "notas": "- Biblioteca: busca por nome para achar o jogo rapidinho\n- Baixe jogos e arquivos no app, com capas e categorias\n- Card de antes/depois do Raio-X para compartilhar\n- Correções e melhorias",
- "sha256": "1a5e74eb4819c7db08b905daf69830cc7f5169ae1e2e15a15436e970d49d89fc",
+ "versionCode": 93,
+ "versionName": "5.30",
+ "notas": "- Biblioteca: toque no jogo para ver a capa inteira e as opções de baixar\n- Busca por nome corrigida no PC\n- Correções e melhorias",
+ "sha256": "025dea3bf64b8982e4b8a7a81185c329fede8c306f478a068e3b41b9ceb1d51c",
  "tamanho": 4909245,
- "arquivo": "SerpyraToolkit-5.29-1a5e74eb48.apk"
+ "arquivo": "SerpyraToolkit-5.30-025dea3bf6.apk"
 }
