@@ -300,6 +300,7 @@ td{border-bottom-color:#262062}
  <symbol id="ic-erro" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v5M12 18h.01"/></symbol>
  <symbol id="ic-funil" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></symbol>
  <symbol id="ic-site" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+ <symbol id="ic-biblioteca" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M6.5 8h0M17.5 8h0"/></symbol>
  <symbol id="ic-relat" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/></symbol>
  <symbol id="ic-motivo" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
 </svg>
@@ -334,6 +335,7 @@ td{border-bottom-color:#262062}
  <button class="aba-b" data-ir="relatos"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Relatos e avaliações</span><span class="bdg" id="rlBadge" hidden></span></button>
  <button class="aba-b" data-ir="erros"><svg class="i"><use href="#ic-erro"/></svg><span class="rot">Erros</span><span class="bdg" id="erBadge" hidden></span></button>
  <button class="aba-b" data-ir="relatorios"><svg class="i"><use href="#ic-relat"/></svg><span class="rot">Relatórios</span></button>
+ <button class="aba-b" data-ir="biblioteca"><svg class="i"><use href="#ic-biblioteca"/></svg><span class="rot">Biblioteca</span></button>
  <button class="aba-b" data-ir="site"><svg class="i"><use href="#ic-site"/></svg><span class="rot">Site</span></button>
 </div></nav>
 <div class="hero"><div class="w">
@@ -565,6 +567,47 @@ td{border-bottom-color:#262062}
   <div class="card-t"><span class="ic am"><svg class="i"><use href="#ic-relat"/></svg></span><h2 id="relTit">Relatório</h2></div>
   <div class="acao-l" style="margin-top:0"><button class="b l" id="btRelImprimir">Salvar em PDF / imprimir</button><button class="b l" id="btRelCopiar">Copiar em texto</button><button class="b l" id="btRelApagar" style="color:var(--verm)">Apagar</button></div>
   <div class="rel" id="relVer"></div>
+ </div>
+</section>
+
+<section class="aba" id="aba-biblioteca">
+ <style>
+ .bib-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+ .bib-item{background:#0e1726;border:1px solid #1c2740;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+ .bib-item .cap{width:100%;aspect-ratio:3/4;object-fit:cover;background:#121c30;display:block}
+ .bib-item .ct{padding:9px 10px;display:flex;flex-direction:column;gap:3px;flex:1}
+ .bib-item .tt{font-weight:650;font-size:14px;line-height:1.2}
+ .bib-item .mt{color:var(--t3);font-size:12px}
+ .bib-item .ac{display:flex;gap:6px;padding:0 10px 10px}
+ .bib-item .ac button{flex:1;font-size:12px;min-height:34px;padding:6px 8px}
+ </style>
+ <div class="card">
+  <div class="card-t"><span class="ic"><svg class="i"><use href="#ic-biblioteca"/></svg></span><h2>Adicionar à biblioteca</h2></div>
+  <div class="card-d">Coloque aqui só conteúdo que é seu para distribuir: seus próprios jogos, demos, código aberto/homebrew, ou material que o autor liberou. O app mostra a capa e o botão de baixar, que abre o link que você colocar. Capa até ~1 MB.</div>
+  <input type="hidden" id="bId">
+  <div class="linha">
+   <label style="flex:1 1 220px">Título<input id="bTit" maxlength="120" placeholder="Nome do jogo ou arquivo"></label>
+   <label class="meia" style="width:150px">Categoria (opcional)<input id="bCat" maxlength="40" placeholder="Ex.: Corrida"></label>
+   <label class="meia" style="width:120px">Tamanho<input id="bTam" maxlength="40" placeholder="Ex.: 30 GB"></label>
+   <label class="meia" style="width:110px">Versão<input id="bVer" maxlength="40" placeholder="Ex.: 1.2"></label>
+  </div>
+  <div class="linha">
+   <label style="flex:1 1 320px">Link de download (https)<input id="bLink" maxlength="2000" placeholder="https://... (o link onde a pessoa baixa)"></label>
+  </div>
+  <div class="linha">
+   <label style="flex:1 1 320px">Descrição<textarea id="bDesc" maxlength="4000" rows="3" placeholder="Do que se trata, requisitos, como instalar…"></textarea></label>
+  </div>
+  <div class="linha" style="align-items:flex-end">
+   <label style="flex:1 1 200px">Capa (imagem)<input id="bCapaArq" type="file" accept="image/*"></label>
+   <label style="flex:1 1 200px">…ou link da capa<input id="bCapaUrl" maxlength="2000" placeholder="https://..."></label>
+   <img id="bCapaPrev" alt="" style="width:92px;height:122px;object-fit:cover;border-radius:10px;background:#0e1726;display:none">
+  </div>
+  <div class="acao-l"><button class="b prin" id="btBibSalvar"><svg class="i"><use href="#ic-biblioteca"/></svg>Salvar na biblioteca</button><button class="b l" id="btBibNovo" type="button">Limpar</button></div>
+  <div class="msg" id="msgBib"></div>
+ </div>
+ <div class="card">
+  <div class="card-t"><span class="ic az"><svg class="i"><use href="#ic-biblioteca"/></svg></span><h2>Na biblioteca</h2></div>
+  <div id="bGrade" class="bib-grade"><p class="vazio">Carregando…</p></div>
  </div>
 </section>
 
@@ -968,11 +1011,44 @@ td{border-bottom-color:#262062}
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='vendas-serpyra-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
   };
 
+  // biblioteca
+  var BIB=[], BIB_CAPA='';
+  function bibLimpar(){['bId','bTit','bCat','bTam','bVer','bLink','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';msg($('msgBib'),'')}
+  $('bCapaArq').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var img=new Image();img.onload=function(){var mx=800,r=Math.min(1,mx/img.width),w=Math.round(img.width*r),h=Math.round(img.height*r);var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var q=0.82,d=cv.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.4){q-=0.1;d=cv.toDataURL('image/jpeg',q)}BIB_CAPA=d;$('bCapaPrev').src=d;$('bCapaPrev').style.display='block';$('bCapaUrl').value=''};img.onerror=function(){msg($('msgBib'),'Não consegui ler essa imagem.','erro')};img.src=URL.createObjectURL(f)};
+  $('bCapaUrl').oninput=function(){if(this.value){$('bCapaPrev').src=this.value;$('bCapaPrev').style.display='block';BIB_CAPA=''}};
+  $('btBibNovo').onclick=bibLimpar;
+  $('btBibSalvar').onclick=function(){
+    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,link:$('bLink').value,descricao:$('bDesc').value};
+    if(BIB_CAPA)corpo.capaData=BIB_CAPA; else if($('bCapaUrl').value)corpo.capaUrl=$('bCapaUrl').value;
+    var b=this;b.disabled=true;msg($('msgBib'),'Salvando…');
+    api('POST','/admin/biblioteca',corpo).then(function(){msg($('msgBib'),'Salvo!','ok');bibLimpar();bibCarregar()}).catch(function(e){msg($('msgBib'),e.message,'erro')}).finally(function(){b.disabled=false});
+  };
+  function bibCapaUrl(c){return c?(c.indexOf('/')===0?API+c:c):''}
+  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';$('bLink').value=it.link||'';$('bDesc').value=it.descricao||'';$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
+  function bibExcluir(it){if(!confirm('Tirar "'+it.titulo+'" da biblioteca?'))return;api('DELETE','/admin/biblioteca?id='+encodeURIComponent(it.id)).then(function(){bibCarregar()}).catch(function(e){alert(e.message)})}
+  function bibCarregar(){
+    return api('GET','/admin/biblioteca').then(function(r){
+      BIB=r.itens||[];var g=$('bGrade');
+      if(!BIB.length){g.innerHTML='<p class="vazio">Nada ainda. Adicione o primeiro item acima.</p>';return}
+      g.innerHTML='';
+      BIB.forEach(function(it,i){
+        var el=document.createElement('div');el.className='bib-item';var cap=bibCapaUrl(it.capa);
+        el.innerHTML=(cap?'<img class="cap" src="'+esc(cap)+'" alt="" loading="lazy">':'<div class="cap"></div>')+
+          '<div class="ct"><div class="tt">'+esc(it.titulo)+'</div><div class="mt">'+esc([it.categoria,it.tamanho,it.versao?'v'+it.versao:''].filter(Boolean).join(' · ')||'—')+'</div></div>'+
+          '<div class="ac"><button class="b l" data-ed="'+i+'">Editar</button><button class="b l" data-ex="'+i+'">Excluir</button></div>';
+        g.appendChild(el);
+      });
+      [].forEach.call(g.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){bibEditar(BIB[+b.getAttribute('data-ed')])}});
+      [].forEach.call(g.querySelectorAll('[data-ex]'),function(b){b.onclick=function(){bibExcluir(BIB[+b.getAttribute('data-ex')])}});
+    }).catch(function(e){$('bGrade').innerHTML='<p class="vazio">'+esc(e.message)+'</p>'});
+  }
+
   // abas
   function irAba(n){
     [].forEach.call(document.querySelectorAll('.aba'),function(a){a.classList.toggle('on',a.id==='aba-'+n)});
     [].forEach.call(document.querySelectorAll('.aba-b'),function(b){var on=b.getAttribute('data-ir')===n;b.classList.toggle('on',on);if(on)b.scrollIntoView({inline:'center',block:'nearest'})});
     try{localStorage.setItem('pct_aba',n)}catch(e){}
+    if(n==='biblioteca')bibCarregar();
     window.scrollTo(0,0);
   }
   [].forEach.call(document.querySelectorAll('.aba-b'),function(b){b.onclick=function(){irAba(b.getAttribute('data-ir'))}});

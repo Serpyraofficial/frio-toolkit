@@ -1,0 +1,182 @@
+package com.pctoolkit.mobile
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Biblioteca: o dono publica itens (capa + link de download) pelo painel; o app mostra a
+ * prateleira com as capas e abre o link que o dono colocou. Conteudo e de responsabilidade
+ * do dono (coisas que ele pode distribuir). O app so lista e abre o link.
+ */
+object Biblioteca {
+    class Item(
+        val id: String, val titulo: String, val descricao: String, val categoria: String,
+        val tamanho: String, val versao: String, val link: String, val capa: String, val atualizadoEm: String
+    )
+
+    @Volatile var itens: List<Item>? = null
+    @Volatile var erro: String = ""
+    private val memoria = HashMap<String, Bitmap>()
+
+    fun carregar(onPronto: () -> Unit) {
+        Thread {
+            try {
+                val (code, txt) = Servidor.http("GET", "/biblioteca", null)
+                if (code == 200) {
+                    val arr = JSONObject(txt).optJSONArray("itens")
+                    val l = ArrayList<Item>()
+                    if (arr != null) for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        l.add(
+                            Item(
+                                o.optString("id"), o.optString("titulo"), o.optString("descricao"),
+                                o.optString("categoria"), o.optString("tamanho"), o.optString("versao"),
+                                o.optString("link"), o.optString("capa"), o.optString("atualizadoEm")
+                            )
+                        )
+                    }
+                    itens = l; erro = ""
+                } else {
+                    itens = emptyList(); erro = "Não consegui carregar agora (erro $code)."
+                }
+            } catch (e: Exception) {
+                itens = emptyList(); erro = "Sem conexão agora. Verifique a internet e tente de novo."
+            }
+            onPronto()
+        }.start()
+    }
+
+    private fun urlCapa(c: String): String = if (c.startsWith("/")) Vendedor.SERVIDOR.trimEnd('/') + c else c
+
+    fun capa(iv: ImageView, ctx: Context, url: String) {
+        if (url.isBlank()) return
+        memoria[url]?.let { iv.setImageBitmap(it); return }
+        val dir = File(ctx.cacheDir, "bibcapas"); dir.mkdirs()
+        val f = File(dir, Integer.toHexString(url.hashCode()) + ".img")
+        Thread {
+            try {
+                var bytes: ByteArray? = if (f.exists() && f.length() > 0) f.readBytes() else null
+                if (bytes == null) {
+                    val c = URL(urlCapa(url)).openConnection() as HttpURLConnection
+                    c.connectTimeout = 12000; c.readTimeout = 15000
+                    if (c.responseCode == 200) {
+                        bytes = c.inputStream.use { it.readBytes() }
+                        try { f.writeBytes(bytes!!) } catch (e: Exception) { }
+                    }
+                    c.disconnect()
+                }
+                val b = bytes
+                if (b != null) {
+                    val op = BitmapFactory.Options(); op.inSampleSize = 2
+                    val bmp = BitmapFactory.decodeByteArray(b, 0, b.size, op)
+                    if (bmp != null) {
+                        memoria[url] = bmp
+                        (ctx as? MainActivity)?.runOnUiThread { iv.setImageBitmap(bmp) }
+                    }
+                }
+            } catch (e: Exception) { }
+        }.start()
+    }
+
+    /** 0 = já visto, 1 = novo (nunca visto), 2 = atualizado desde a última vez. */
+    fun estado(it: Item): Int {
+        val visto = Store.str("bib_visto_" + it.id)
+        val atual = it.versao + "|" + it.atualizadoEm
+        return if (visto.isEmpty()) 1 else if (visto != atual) 2 else 0
+    }
+
+    fun marcarVisto(it: Item) { Store.putStr("bib_visto_" + it.id, it.versao + "|" + it.atualizadoEm) }
+}
+
+fun MainActivity.telaBiblioteca() {
+    Relatorio.evento("biblioteca")
+    val col = coluna()
+    col.addView(barraTopo("Biblioteca", "Jogos e arquivos para baixar"))
+
+    val lista = Biblioteca.itens
+    if (lista == null) {
+        col.addView(Ui.texto(this, "Carregando…", 14f, T.texto2))
+        Biblioteca.carregar { runOnUiThread { if (!isFinishing) abrirTelaAtual { telaBiblioteca() } } }
+        setContentView(raiz(col)); return
+    }
+    if (lista.isEmpty()) {
+        val v = Ui.vertical(this)
+        v.setPadding(Ui.dp(this, 16), Ui.dp(this, 22), Ui.dp(this, 16), Ui.dp(this, 22))
+        v.background = Ui.forma(this, T.surface, 18, T.outline)
+        v.addView(Ui.texto(this, if (Biblioteca.erro.isNotEmpty()) Biblioteca.erro else "Ainda não tem nada aqui. Volte mais tarde.", 14f, T.texto2))
+        v.addView(Ui.botao(this, "Atualizar", T.verde, false) { Biblioteca.itens = null; abrirTelaAtual { telaBiblioteca() } }, Ui.linhaLp(this, 12, 0))
+        col.addView(v, Ui.linhaLp(this, 6, 0))
+        setContentView(raiz(col)); return
+    }
+
+    for (it in lista) {
+        col.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
+        Biblioteca.marcarVisto(it)
+    }
+    Store.putInt("bib_novidades", 0)
+    setContentView(raiz(col))
+}
+
+private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
+    val card = Ui.vertical(this)
+    card.background = Ui.forma(this, T.surface, 18, T.outline)
+    card.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12))
+
+    val linha = Ui.horizontal(this); linha.gravity = Gravity.TOP
+
+    val iv = ImageView(this)
+    iv.scaleType = ImageView.ScaleType.CENTER_CROP
+    iv.background = Ui.forma(this, 0xFF121C30.toInt(), 12, 0)
+    iv.clipToOutline = true
+    val lpImg = LinearLayout.LayoutParams(Ui.dp(this, 88), Ui.dp(this, 118)); lpImg.rightMargin = Ui.dp(this, 12)
+    iv.layoutParams = lpImg
+    Biblioteca.capa(iv, this, it.capa)
+    linha.addView(iv)
+
+    val t = Ui.vertical(this)
+    val tituloL = Ui.horizontal(this)
+    tituloL.addView(Ui.texto(this, it.titulo, 16.5f, T.texto, Ui.negrito), Ui.peso())
+    val est = Biblioteca.estado(it)
+    if (est != 0) tituloL.addView(Ui.chip(this, if (est == 1) "NOVO" else "ATUALIZADO", T.verde))
+    t.addView(tituloL)
+
+    val meta = listOf(it.categoria, it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
+        .filter { it.isNotEmpty() }.joinToString("  ·  ")
+    if (meta.isNotEmpty()) {
+        val m = Ui.texto(this, meta, 12f, T.texto3); m.setPadding(0, Ui.dp(this, 3), 0, 0); t.addView(m)
+    }
+    if (it.descricao.isNotEmpty()) {
+        val d = Ui.texto(this, it.descricao, 13f, T.texto2)
+        d.maxLines = 3; d.ellipsize = TextUtils.TruncateAt.END; d.setPadding(0, Ui.dp(this, 6), 0, 0); t.addView(d)
+    }
+    linha.addView(t, Ui.peso())
+    card.addView(linha)
+
+    card.addView(Ui.botao(this, "Baixar", T.verde, true) { baixarBiblioteca(it) }, Ui.linhaLp(this, 12, 0))
+    return card
+}
+
+private fun MainActivity.baixarBiblioteca(it: Biblioteca.Item) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.link)))
+    } catch (e: Exception) {
+        try {
+            val cb = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cb.setPrimaryClip(android.content.ClipData.newPlainText("Link para baixar", it.link))
+        } catch (e2: Exception) { }
+    }
+}

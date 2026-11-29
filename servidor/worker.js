@@ -1294,6 +1294,37 @@ async function admin(req, url, env) {
     let d1 = false; try { const d = await db(env); if (d) { await d.prepare("SELECT 1").all(); d1 = true; } } catch (e) { }
     return json({ ok: faltando.length === 0, faltando, modo: String(env.PURIN_KEY || "").startsWith("ps_test_") ? "teste" : "produção", d1, emailVendas: !!env.AVISO_POR_EMAIL, backup: !!env.BACKUP_EMAIL, avisoPara: env.AVISO_EMAIL || env.REMETENTE_EMAIL || "", config: (({ donoChave, ...r }) => ({ ...r, donoChaveDefinida: !!donoChave }))((await lerJson(env, "config")) || {}) });
   }
+  if (rota === "biblioteca" && req.method === "GET") {
+    const nomes = await listar(env, "bib:", 500);
+    const itens = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean).sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)));
+    return json({ itens });
+  }
+  if (rota === "biblioteca" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const titulo = String(b.titulo || "").trim().slice(0, 120);
+    const link = String(b.link || "").trim().slice(0, 2000);
+    if (titulo.length < 2) return json({ erro: "Dê um título ao item." }, 400);
+    if (!/^https:\/\//i.test(link)) return json({ erro: "O link de download precisa começar com https://" }, 400);
+    const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16) || idAleatorio(10).toLowerCase();
+    const antigo = (await lerJson(env, "bib:" + id)) || {};
+    let capa = antigo.capa || "";
+    if (typeof b.capaData === "string" && b.capaData.startsWith("data:image/")) {
+      if (b.capaData.length > 1500000) return json({ erro: "A capa está muito grande (máx ~1 MB). Use uma imagem menor." }, 400);
+      await env.PCT.put("bibcapa:" + id, b.capaData);
+      capa = "/biblioteca/capa?id=" + id;
+    } else if (typeof b.capaUrl === "string" && /^https:\/\//i.test(b.capaUrl)) {
+      capa = b.capaUrl.slice(0, 2000);
+    }
+    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: String(b.categoria || "").trim().slice(0, 40), tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), link, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+    await env.PCT.put("bib:" + id, JSON.stringify(item));
+    return json({ ok: true, item });
+  }
+  if (rota === "biblioteca" && req.method === "DELETE") {
+    const id = String(url.searchParams.get("id") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+    await env.PCT.delete("bib:" + id);
+    await env.PCT.delete("bibcapa:" + id);
+    return json({ ok: true });
+  }
   return json({ erro: "Não encontrado" }, 404);
 }
 
@@ -1359,6 +1390,24 @@ async function versao(env) {
   if (!r.ok) return json({ erro: "Versão indisponível (" + r.status + ")." }, 502);
   return new Response(await r.text(), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } });
 }
+async function bibliotecaPublica(env) {
+  const nomes = await listar(env, "bib:", 500);
+  const itens = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean)
+    .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
+    .map(({ id, titulo, descricao, categoria, tamanho, versao, link, capa, atualizadoEm }) =>
+      ({ id, titulo, descricao, categoria, tamanho, versao, link, capa, atualizadoEm }));
+  return new Response(JSON.stringify({ itens }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
+}
+async function bibliotecaCapa(url, env) {
+  const id = String(url.searchParams.get("id") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+  const d = await env.PCT.get("bibcapa:" + id);
+  if (!d || !d.startsWith("data:")) return new Response("", { status: 404, headers: CORS });
+  const virg = d.indexOf(",");
+  const tipo = (d.slice(5, virg).split(";")[0]) || "image/jpeg";
+  const bin = Uint8Array.from(atob(d.slice(virg + 1)), c => c.charCodeAt(0));
+  return new Response(bin, { headers: { "content-type": tipo, "cache-control": "public, max-age=3600", ...CORS } });
+}
+
 async function baixarApk(env) {
   let arquivo = "SerpyraToolkit.apk";
   try { const v = await (await github(env, "apk/versao.json")).json(); if (v.arquivo) arquivo = v.arquivo; } catch (e) { }
@@ -1427,6 +1476,8 @@ export default {
       if (m === "GET" && (p === "/apk" || p === "/baixar")) return await baixarApk(env);
       if (m === "GET" && p === "/pc") return await baixarPc(env);
       if (m === "GET" && p === "/pc/versao") { const r = await github(env, "pc/dist/versao.json"); return new Response(r.ok ? await r.text() : "{}", { status: r.ok ? 200 : 502, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } }); }
+      if (m === "GET" && p === "/biblioteca") return await bibliotecaPublica(env);
+      if (m === "GET" && p === "/biblioteca/capa") return await bibliotecaCapa(url, env);
       if (m === "GET" && (p === "/" || p === "/index.html")) return Response.redirect("https://serpyratoolkit.pages.dev/", 302);
       if (p === "/saude") {
         const faltando = ["PURIN_KEY", "LICENCA_PRIV", "BREVO_KEY", "REMETENTE_EMAIL", "ADMIN_TOKEN"].filter(k => !env[k]);

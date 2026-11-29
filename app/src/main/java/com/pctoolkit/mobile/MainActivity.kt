@@ -448,6 +448,7 @@ class MainActivity : Activity() {
         CentralJogos.faixa(this)?.let { fx -> col.addView(Ui.secao(this, "Meus jogos")); col.addView(fx) }
         col.addView(Ui.secao(this, "Para jogar"))
         val itens = listOf(
+            Item("Biblioteca", "Jogos e arquivos para baixar", R.drawable.ic_jogo_jogo, T.lilas, "Novo", T.verde, tela = { it.abrirTela { it.telaBiblioteca() } }),
             Item("Preparar e jogar", "Memória, limpeza e Modo Jogo com um toque", R.drawable.ic_jogo, T.verde, acao = { Preparar.executar(it, null) }),
             Item("Modo Jogo", "FPS e calor na tela, sem notificações atrapalhando", R.drawable.ic_jogo, T.verde, acao = { ModoJogo.executar(it) }),
             Item("Teclado e controles", "Botões por cima do jogo, como num emulador", R.drawable.ic_jogo_teclado, T.lilas, acao = { TecladoJogo.iniciar(it) }),
