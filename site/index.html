@@ -284,6 +284,7 @@ h2{font-weight:500;font-size:clamp(28px,3.6vw,46px);line-height:1.04;letter-spac
 .chips .sel{background:#C8FF6B;border-color:#C8FF6B;color:#07081A;font-weight:700}
 .botao-ui{background:#C8FF6B;color:#07081A;font-weight:700;text-align:center;border-radius:12px;padding:11px;font-size:13px}
 .passos-txt{padding:12vh 0 18vh}
+@media(min-width:901px){.trilha-pc .trilha-vis{order:2}.trilha-pc .passos-txt{order:1}}
 .passo{min-height:62vh;display:flex;flex-direction:column;justify-content:center;max-width:460px;color:var(--tinta3);transition:color .3s}
 .passo.on{color:var(--tinta)}
 .passo h3{font-weight:500;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variation-settings:"opsz" 40,"wdth" 92;margin-bottom:12px}
@@ -908,28 +909,6 @@ footer{border-top:1px solid var(--linha);padding:56px 0 72px;font-size:15px}
  </div>
 </section>
 
-<section class="sec partida" id="partida">
- <div class="w">
-  <div class="sec-cab">
-   <h2>Durante a partida, ele trabalha por você</h2>
-   <p>Você joga. O app acompanha o desempenho e o calor em segundo plano.</p>
-  </div>
-  <div class="tri">
-   <div class="item">
-    <div class="quadro q-azul"><div class="mini"><span class="cinza">FPS agora</span><div class="grande">88</div><div class="grafico" aria-hidden="true"><i style="height:70%"></i><i style="height:82%"></i><i style="height:78%"></i><i style="height:90%"></i><i style="height:86%"></i><i style="height:92%"></i><i style="height:88%"></i><i style="height:95%"></i><i style="height:89%"></i><i style="height:91%"></i></div></div></div>
-    <h3>Medidor de FPS</h3><p>Veja o FPS real enquanto joga e o histórico de cada sessão depois.</p>
-   </div>
-   <div class="item">
-    <div class="quadro q-menta"><div class="mini"><span class="cinza">Modo Frio ligado</span><div class="grande">39 °C</div><div class="barra" style="margin-top:14px"><i style="width:46%"></i></div><div class="cinza" style="margin-top:8px">Boost continua ativo</div></div></div>
-    <h3>Modo Frio <span class="tag" style="font-size:13px;font-weight:600;background:#FFE68A;color:#5A4500;border-radius:6px;padding:1px 8px;vertical-align:middle">Pro</span></h3><p>Segura a temperatura durante o jogo sem desligar o boost do Modo Jogo.</p>
-   </div>
-   <div class="item">
-    <div class="quadro q-lilas"><div class="mini"><span class="cinza">Conexão</span><div class="grande">24 ms</div><div class="cinza" style="margin-top:10px">Jitter 3 ms · Perda 0%</div><div class="cinza">DNS mais rápido: ativo</div></div></div>
-    <h3>Rede para jogos</h3><p>Mede ping, jitter e perda, e configura o DNS mais rápido para a sua conexão.</p>
-   </div>
-  </div>
- </div>
-</section>
 
 <section class="sec" id="ferramentas">
  <div class="w">
@@ -1037,6 +1016,28 @@ footer{border-top:1px solid var(--linha);padding:56px 0 72px;font-size:15px}
 
 
 
+<section class="sec partida" id="partida">
+ <div class="w">
+  <div class="sec-cab">
+   <h2>Durante a partida, ele trabalha por você</h2>
+   <p>Você joga. O app acompanha o desempenho e o calor em segundo plano.</p>
+  </div>
+  <div class="tri">
+   <div class="item">
+    <div class="quadro q-azul"><div class="mini"><span class="cinza">FPS agora</span><div class="grande">88</div><div class="grafico" aria-hidden="true"><i style="height:70%"></i><i style="height:82%"></i><i style="height:78%"></i><i style="height:90%"></i><i style="height:86%"></i><i style="height:92%"></i><i style="height:88%"></i><i style="height:95%"></i><i style="height:89%"></i><i style="height:91%"></i></div></div></div>
+    <h3>Medidor de FPS</h3><p>Veja o FPS real enquanto joga e o histórico de cada sessão depois.</p>
+   </div>
+   <div class="item">
+    <div class="quadro q-menta"><div class="mini"><span class="cinza">Modo Frio ligado</span><div class="grande">39 °C</div><div class="barra" style="margin-top:14px"><i style="width:46%"></i></div><div class="cinza" style="margin-top:8px">Boost continua ativo</div></div></div>
+    <h3>Modo Frio <span class="tag" style="font-size:13px;font-weight:600;background:#FFE68A;color:#5A4500;border-radius:6px;padding:1px 8px;vertical-align:middle">Pro</span></h3><p>Segura a temperatura durante o jogo sem desligar o boost do Modo Jogo.</p>
+   </div>
+   <div class="item">
+    <div class="quadro q-lilas"><div class="mini"><span class="cinza">Conexão</span><div class="grande">24 ms</div><div class="cinza" style="margin-top:10px">Jitter 3 ms · Perda 0%</div><div class="cinza">DNS mais rápido: ativo</div></div></div>
+    <h3>Rede para jogos</h3><p>Mede ping, jitter e perda, e configura o DNS mais rápido para a sua conexão.</p>
+   </div>
+  </div>
+ </div>
+</section>
 <section class="sec" id="duvidas">
  <div class="w">
   <div class="sec-cab"><h2>Dúvidas frequentes</h2></div>
