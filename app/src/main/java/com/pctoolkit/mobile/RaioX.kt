@@ -86,6 +86,11 @@ object RaioX {
             AtalhoWidget.atualizar(con.ctx)
             con.linha("")
             con.linha("NOVA NOTA: $n2/100  (antes $nota)", if (n2 >= 85) T.verde else T.amarelo)
+            if (n2 > nota) {
+                con.linha("")
+                if (con.ask("Subiu $nota → $n2. Quer gerar um card de antes/depois pra postar?", "Gerar card", "Agora não", importante = true))
+                    Cartao.compartilharDuelo(con.ctx, nota, n2)
+            }
         }
         con.info("Dica: na tela inicial, toque em Compartilhar para mandar a sua nota aos amigos (com o seu código de 10% de desconto).")
     }
