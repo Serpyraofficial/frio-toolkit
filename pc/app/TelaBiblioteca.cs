@@ -26,6 +26,19 @@ namespace SerpyraPC
         {
             var col = Pagina("Biblioteca", "Jogos e arquivos para baixar", "biblioteca");
 
+            if (!Licenca.Ativo)
+            {
+                var cx = new StackPanel();
+                cx.Children.Add(T.Txt("A Biblioteca é do SerpyraToolkit Pro", 17, T.Texto, FontWeights.Bold));
+                var sub = T.Txt("Assine o Pro para baixar os jogos e arquivos da biblioteca.", 13.5, T.Texto2);
+                sub.Margin = new Thickness(0, 8, 0, 0); sub.TextWrapping = TextWrapping.Wrap; cx.Children.Add(sub);
+                var bb = T.Botao("Ver o Pro", "Lima", () => Abrir(TelaPro));
+                bb.Margin = new Thickness(0, 14, 0, 0); bb.HorizontalAlignment = HorizontalAlignment.Left;
+                cx.Children.Add(bb);
+                col.Children.Add(T.Cartao(cx));
+                return;
+            }
+
             if (bibCache == null)
             {
                 col.Children.Add(Carregando("Carregando a biblioteca…"));

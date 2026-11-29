@@ -130,6 +130,18 @@ fun MainActivity.telaBiblioteca() {
     val col = coluna()
     col.addView(barraTopo("Biblioteca", "Jogos e arquivos para baixar"))
 
+    if (!Pro.ativo()) {
+        val v = Ui.vertical(this)
+        v.setPadding(Ui.dp(this, 18), Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 20))
+        v.background = Ui.gradiente(this, 0xFF0F2A22.toInt(), 0xFF101C30.toInt(), 20)
+        v.addView(Ui.texto(this, "A Biblioteca é do SerpyraToolkit Pro", 17f, T.texto, Ui.negrito))
+        val t = Ui.texto(this, "Assine o Pro para baixar os jogos e arquivos da biblioteca. A partir de ${Vendedor.PARTIR_TXT} por mês, com teste grátis.", 13.5f, T.texto2)
+        t.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4)); v.addView(t)
+        v.addView(Ui.botao(this, "Ver o Pro", T.verde, true) { abrirTelaAtual { telaPro() } }, Ui.linhaLp(this, 12, 0))
+        col.addView(v, Ui.linhaLp(this, 6, 0))
+        setContentView(raiz(col)); return
+    }
+
     val lista = Biblioteca.itens
     if (lista == null) {
         col.addView(Ui.texto(this, "Carregando…", 14f, T.texto2))
