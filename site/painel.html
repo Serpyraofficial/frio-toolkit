@@ -581,6 +581,10 @@ td{border-bottom-color:#262062}
  .bib-item .ac{display:flex;gap:6px;padding:0 10px 10px}
  .bib-item .ac button{flex:1;font-size:12px;min-height:34px;padding:6px 8px}
  .bib-link{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+ .item-cats{display:flex;flex-wrap:wrap;gap:8px}
+ .item-cat{display:inline-flex;align-items:center;gap:7px;background:#0e1726;border:1px solid #1c2740;border-radius:12px;padding:8px 12px;cursor:pointer;font-size:14px}
+ .item-cat input{width:16px;height:16px;accent-color:var(--menta);cursor:pointer}
+ .item-cats .vazio{padding:4px 0}
  .bib-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
  .bib-cat{display:flex;align-items:center;gap:8px;background:#0e1726;border:1px solid #1c2740;border-radius:12px;padding:7px 10px}
  .bib-cat b{font-weight:650}
@@ -604,9 +608,12 @@ td{border-bottom-color:#262062}
   <input type="hidden" id="bId">
   <div class="linha">
    <label style="flex:1 1 220px">Título<input id="bTit" maxlength="120" placeholder="Nome do jogo ou arquivo"></label>
-   <label class="meia" style="width:180px">Categoria<select id="bCat"></select></label>
-   <label class="meia" style="width:120px">Tamanho<input id="bTam" maxlength="40" placeholder="Ex.: 30 GB"></label>
+   <label class="meia" style="width:130px">Tamanho<input id="bTam" maxlength="40" placeholder="Ex.: 30 GB"></label>
    <label class="meia" style="width:110px">Versão<input id="bVer" maxlength="40" placeholder="Ex.: 1.2"></label>
+  </div>
+  <div class="linha" style="flex-direction:column;align-items:stretch;gap:6px">
+   <span style="font-size:13px;color:var(--t2)">Categorias deste jogo (marque uma ou mais — ex.: PC e Android no mesmo)</span>
+   <div id="bItemCats" class="item-cats"></div>
   </div>
   <div class="linha" style="flex-direction:column;align-items:stretch;gap:8px">
    <span style="font-size:13px;color:var(--t2)">Links de download (https) — um ou vários. Para dividir um jogo pesado, use Parte 1, Parte 2…</span>
@@ -1032,14 +1039,19 @@ td{border-bottom-color:#262062}
 
   // biblioteca
   var BIB=[], BIB_CAPA='', CATS=[];
-  function catSelectFill(sel){
-    var s=$('bCat'); if(!s)return;
-    var atual=sel!=null?sel:s.value;
-    var opts='<option value="">Sem categoria</option>',vistos={};
-    CATS.forEach(function(c){vistos[c]=1;opts+='<option value="'+esc(c)+'">'+esc(c)+'</option>'});
-    if(atual&&!vistos[atual])opts+='<option value="'+esc(atual)+'">'+esc(atual)+'</option>';
-    s.innerHTML=opts; s.value=atual||'';
+  function catChecksFill(selecionadas){
+    var g=$('bItemCats'); if(!g)return;
+    var marc={}; (selecionadas||bibLerCats()).forEach(function(c){marc[c]=1});
+    if(!CATS.length){g.innerHTML='<span class="vazio">Crie uma categoria acima primeiro.</span>';return}
+    g.innerHTML='';
+    CATS.forEach(function(c){
+      var l=document.createElement('label');l.className='item-cat';
+      var cb=document.createElement('input');cb.type='checkbox';cb.value=c;if(marc[c])cb.checked=true;
+      l.appendChild(cb);l.appendChild(document.createTextNode(' '+c));
+      g.appendChild(l);
+    });
   }
+  function bibLerCats(){return [].map.call(document.querySelectorAll('#bItemCats input:checked'),function(cb){return cb.value})}
   function catsRender(){
     var g=$('bCats');
     if(!CATS.length){g.innerHTML='<span class="vazio" style="padding:4px 0">Nenhuma categoria ainda.</span>';return}
@@ -1051,19 +1063,19 @@ td{border-bottom-color:#262062}
       el.appendChild(ren);el.appendChild(del);g.appendChild(el);
     });
   }
-  function catsCarregar(){return api('GET','/admin/bibcategorias').then(function(r){CATS=r.categorias||[];catsRender();catSelectFill()}).catch(function(){})}
+  function catsCarregar(){return api('GET','/admin/bibcategorias').then(function(r){CATS=r.categorias||[];catsRender();catChecksFill()}).catch(function(){})}
   $('btCatCriar').onclick=function(){
     var nome=$('bCatNova').value.trim(); if(!nome){msg($('msgCat'),'Escreva o nome da categoria.','erro');return}
-    api('POST','/admin/bibcategorias',{acao:'criar',nome:nome}).then(function(r){CATS=r.categorias||[];$('bCatNova').value='';catsRender();catSelectFill();msg($('msgCat'),'Categoria criada.','ok')}).catch(function(e){msg($('msgCat'),e.message,'erro')});
+    api('POST','/admin/bibcategorias',{acao:'criar',nome:nome}).then(function(r){CATS=r.categorias||[];$('bCatNova').value='';catsRender();catChecksFill();msg($('msgCat'),'Categoria criada.','ok')}).catch(function(e){msg($('msgCat'),e.message,'erro')});
   };
   $('bCatNova').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('btCatCriar').click()}};
   function catRenomear(c){
     var novo=prompt('Novo nome para a categoria "'+c+'":',c); if(novo==null)return; novo=novo.trim(); if(!novo)return;
-    api('POST','/admin/bibcategorias',{acao:'renomear',nome:c,novo:novo}).then(function(r){CATS=r.categorias||[];catsRender();catSelectFill();bibCarregar()}).catch(function(e){alert(e.message)});
+    api('POST','/admin/bibcategorias',{acao:'renomear',nome:c,novo:novo}).then(function(r){CATS=r.categorias||[];catsRender();catChecksFill();bibCarregar()}).catch(function(e){alert(e.message)});
   }
   function catExcluir(c){
     if(!confirm('Excluir a categoria "'+c+'"? Os jogos dela ficam sem categoria.'))return;
-    api('POST','/admin/bibcategorias',{acao:'excluir',nome:c}).then(function(r){CATS=r.categorias||[];catsRender();catSelectFill();bibCarregar()}).catch(function(e){alert(e.message)});
+    api('POST','/admin/bibcategorias',{acao:'excluir',nome:c}).then(function(r){CATS=r.categorias||[];catsRender();catChecksFill();bibCarregar()}).catch(function(e){alert(e.message)});
   }
   function bibLinkRow(nome,url){
     var row=document.createElement('div');row.className='bib-link';
@@ -1076,7 +1088,7 @@ td{border-bottom-color:#262062}
   }
   function bibLerLinks(){return [].map.call(document.querySelectorAll('#bLinks .bib-link'),function(r){return {nome:r.querySelector('.bl-nome').value.trim(),url:r.querySelector('.bl-url').value.trim()}}).filter(function(p){return p.url})}
   function bibResetLinks(partes){$('bLinks').innerHTML='';if(partes&&partes.length)partes.forEach(function(p){bibLinkRow(p.nome,p.url)});else bibLinkRow('','')}
-  function bibLimpar(){['bId','bTit','bTam','bVer','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});catSelectFill('');BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';bibResetLinks(null);msg($('msgBib'),'')}
+  function bibLimpar(){['bId','bTit','bTam','bVer','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});catChecksFill([]);BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';bibResetLinks(null);msg($('msgBib'),'')}
   $('bCapaArq').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var img=new Image();img.onload=function(){var mx=800,r=Math.min(1,mx/img.width),w=Math.round(img.width*r),h=Math.round(img.height*r);var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var q=0.82,d=cv.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.4){q-=0.1;d=cv.toDataURL('image/jpeg',q)}BIB_CAPA=d;$('bCapaPrev').src=d;$('bCapaPrev').style.display='block';$('bCapaUrl').value=''};img.onerror=function(){msg($('msgBib'),'Não consegui ler essa imagem.','erro')};img.src=URL.createObjectURL(f)};
   $('bCapaUrl').oninput=function(){if(this.value){$('bCapaPrev').src=this.value;$('bCapaPrev').style.display='block';BIB_CAPA=''}};
   $('btBibNovo').onclick=bibLimpar;
@@ -1084,13 +1096,13 @@ td{border-bottom-color:#262062}
   $('btBibSalvar').onclick=function(){
     var partes=bibLerLinks();
     if(!partes.length){msg($('msgBib'),'Coloque pelo menos um link de download (https://).','erro');return}
-    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,partes:partes,descricao:$('bDesc').value};
+    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,cats:bibLerCats(),partes:partes,descricao:$('bDesc').value};
     if(BIB_CAPA)corpo.capaData=BIB_CAPA; else if($('bCapaUrl').value)corpo.capaUrl=$('bCapaUrl').value;
     var b=this;b.disabled=true;msg($('msgBib'),'Salvando…');
     api('POST','/admin/biblioteca',corpo).then(function(){msg($('msgBib'),'Salvo!','ok');bibLimpar();bibCarregar()}).catch(function(e){msg($('msgBib'),e.message,'erro')}).finally(function(){b.disabled=false});
   };
   function bibCapaUrl(c){return c?(c.indexOf('/')===0?API+c:c):''}
-  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';catSelectFill(it.categoria||'');$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
+  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';catChecksFill(it.cats&&it.cats.length?it.cats:(it.categoria?[it.categoria]:[]));$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
   function bibExcluir(it){if(!confirm('Tirar "'+it.titulo+'" da biblioteca?'))return;api('DELETE','/admin/biblioteca?id='+encodeURIComponent(it.id)).then(function(){bibCarregar()}).catch(function(e){alert(e.message)})}
   function bibCarregar(){
     if(!$('bLinks').children.length)bibResetLinks(null);
@@ -1102,7 +1114,7 @@ td{border-bottom-color:#262062}
       BIB.forEach(function(it,i){
         var el=document.createElement('div');el.className='bib-item';var cap=bibCapaUrl(it.capa);
         el.innerHTML=(cap?'<img class="cap" src="'+esc(cap)+'" alt="" loading="lazy">':'<div class="cap"></div>')+
-          '<div class="ct"><div class="tt">'+esc(it.titulo)+'</div><div class="mt">'+esc([it.categoria,it.tamanho,it.versao?'v'+it.versao:''].filter(Boolean).join(' · ')||'—')+'</div></div>'+
+          '<div class="ct"><div class="tt">'+esc(it.titulo)+'</div><div class="mt">'+esc([(it.cats&&it.cats.length?it.cats.join(', '):it.categoria),it.tamanho,it.versao?'v'+it.versao:''].filter(Boolean).join(' · ')||'—')+'</div></div>'+
           '<div class="ac"><button class="b l" data-ed="'+i+'">Editar</button><button class="b l" data-ex="'+i+'">Excluir</button></div>';
         g.appendChild(el);
       });

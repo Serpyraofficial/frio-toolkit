@@ -27,8 +27,8 @@ object Biblioteca {
     class Parte(val nome: String, val url: String)
     class Item(
         val id: String, val titulo: String, val descricao: String, val categoria: String,
-        val tamanho: String, val versao: String, val link: String, val partes: List<Parte>,
-        val capa: String, val atualizadoEm: String
+        val cats: List<String>, val tamanho: String, val versao: String, val link: String,
+        val partes: List<Parte>, val capa: String, val atualizadoEm: String
     )
 
     @Volatile var itens: List<Item>? = null
@@ -60,10 +60,14 @@ object Biblioteca {
                             if (u.isNotEmpty()) partes.add(Parte(po.optString("nome"), u))
                         }
                         if (partes.isEmpty() && link.isNotEmpty()) partes.add(Parte("", link))
+                        val cs = ArrayList<String>()
+                        o.optJSONArray("cats")?.let { for (k in 0 until it.length()) it.optString(k).takeIf { s -> s.isNotEmpty() }?.let { s -> cs.add(s) } }
+                        val categoria = o.optString("categoria")
+                        if (cs.isEmpty() && categoria.isNotEmpty()) cs.add(categoria)
                         l.add(
                             Item(
                                 o.optString("id"), o.optString("titulo"), o.optString("descricao"),
-                                o.optString("categoria"), o.optString("tamanho"), o.optString("versao"),
+                                categoria, cs, o.optString("tamanho"), o.optString("versao"),
                                 link, partes, o.optString("capa"), o.optString("atualizadoEm")
                             )
                         )
@@ -155,8 +159,8 @@ fun MainActivity.telaBiblioteca() {
     col.addView(busca, Ui.linhaLp(this, 0, 10))
 
     // filtros por categoria
-    val comItens = Biblioteca.categorias.filter { c -> lista.any { it.categoria == c } }
-    val temOutros = lista.any { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
+    val comItens = Biblioteca.categorias.filter { c -> lista.any { it.cats.contains(c) } }
+    val temOutros = lista.any { item -> item.cats.isEmpty() || item.cats.none { it in Biblioteca.categorias } }
     if (comItens.isNotEmpty()) {
         val fila = Ui.horizontal(this); fila.gravity = Gravity.CENTER_VERTICAL
         fila.addView(chipFiltro("Tudo", "", Biblioteca.filtro == ""))
@@ -173,11 +177,11 @@ fun MainActivity.telaBiblioteca() {
         val q = Biblioteca.busca.trim().lowercase()
         val porCat = when {
             Biblioteca.filtro.isEmpty() -> lista
-            Biblioteca.filtro == "__outros__" -> lista.filter { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
-            else -> lista.filter { it.categoria == Biblioteca.filtro }
+            Biblioteca.filtro == "__outros__" -> lista.filter { item -> item.cats.isEmpty() || item.cats.none { it in Biblioteca.categorias } }
+            else -> lista.filter { it.cats.contains(Biblioteca.filtro) }
         }
         val mostrados = if (q.isEmpty()) porCat else porCat.filter {
-            it.titulo.lowercase().contains(q) || it.descricao.lowercase().contains(q) || it.categoria.lowercase().contains(q)
+            it.titulo.lowercase().contains(q) || it.descricao.lowercase().contains(q) || it.cats.any { c -> c.lowercase().contains(q) }
         }
         if (mostrados.isEmpty()) listaBox.addView(Ui.texto(this, if (q.isEmpty()) "Nada nesta categoria ainda." else "Nenhum jogo com esse nome.", 14f, T.texto3), Ui.linhaLp(this, 4, 0))
         for (it in mostrados) listaBox.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
@@ -226,8 +230,8 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
     if (est != 0) tituloL.addView(Ui.chip(this, if (est == 1) "NOVO" else "ATUALIZADO", if (est == 1) T.verde else T.azul))
     t.addView(tituloL)
 
-    val meta = listOf(it.categoria, it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
-        .filter { it.isNotEmpty() }.joinToString("  ·  ")
+    val meta = listOf(it.cats.joinToString(", "), it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
+        .filter { s -> s.isNotEmpty() }.joinToString("  ·  ")
     if (meta.isNotEmpty()) {
         val m = Ui.texto(this, meta, 12f, T.texto3); m.setPadding(0, Ui.dp(this, 3), 0, 0); t.addView(m)
     }
@@ -248,7 +252,7 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
 
 fun MainActivity.telaBibliotecaDetalhe(it: Biblioteca.Item) {
     Relatorio.evento("biblioteca-item")
-    val meta = listOf(it.categoria, it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
+    val meta = listOf(it.cats.joinToString(", "), it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
         .filter { s -> s.isNotEmpty() }.joinToString("  ·  ")
     val col = coluna()
     col.addView(barraTopo(it.titulo, meta))

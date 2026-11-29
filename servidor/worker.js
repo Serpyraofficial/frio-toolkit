@@ -1323,7 +1323,11 @@ async function admin(req, url, env) {
     } else if (typeof b.capaUrl === "string" && /^https:\/\//i.test(b.capaUrl)) {
       capa = b.capaUrl.slice(0, 2000);
     }
-    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: String(b.categoria || "").trim().slice(0, 40), tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), partes, link: partes[0].url, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
+    let cats = [];
+    if (Array.isArray(b.cats)) cats = b.cats.map(x => String(x || "").trim().slice(0, 40)).filter(Boolean);
+    else if (b.categoria) { const c = String(b.categoria).trim().slice(0, 40); if (c) cats = [c]; }
+    cats = [...new Set(cats)].slice(0, 20);
+    const item = { id, titulo, descricao: String(b.descricao || "").trim().slice(0, 4000), categoria: cats[0] || "", cats, tamanho: String(b.tamanho || "").trim().slice(0, 40), versao: String(b.versao || "").trim().slice(0, 40), partes, link: partes[0].url, capa, criado: antigo.criado || new Date().toISOString(), atualizadoEm: new Date().toISOString() };
     await env.PCT.put("bib:" + id, JSON.stringify(item));
     return json({ ok: true, item });
   }
@@ -1348,11 +1352,21 @@ async function admin(req, url, env) {
       if (novo.length < 1) return json({ erro: "Dê um novo nome à categoria." }, 400);
       cats = cats.map(c => (c === nome ? novo : c));
       const nomes = await listar(env, "bib:", 500);
-      for (const n of nomes) { const it = await lerJson(env, n); if (it && it.categoria === nome) { it.categoria = novo; await env.PCT.put(n, JSON.stringify(it)); } }
+      for (const n of nomes) {
+        const it = await lerJson(env, n); if (!it) continue; let mudou = false;
+        if (Array.isArray(it.cats) && it.cats.includes(nome)) { it.cats = it.cats.map(c => (c === nome ? novo : c)); mudou = true; }
+        if (it.categoria === nome) { it.categoria = novo; mudou = true; }
+        if (mudou) await env.PCT.put(n, JSON.stringify(it));
+      }
     } else if (b.acao === "excluir") {
       cats = cats.filter(c => c !== nome);
       const nomes = await listar(env, "bib:", 500);
-      for (const n of nomes) { const it = await lerJson(env, n); if (it && it.categoria === nome) { it.categoria = ""; await env.PCT.put(n, JSON.stringify(it)); } }
+      for (const n of nomes) {
+        const it = await lerJson(env, n); if (!it) continue; let mudou = false;
+        if (Array.isArray(it.cats) && it.cats.includes(nome)) { it.cats = it.cats.filter(c => c !== nome); mudou = true; }
+        if (it.categoria === nome) { it.categoria = (it.cats && it.cats.length) ? it.cats[0] : ""; mudou = true; }
+        if (mudou) await env.PCT.put(n, JSON.stringify(it));
+      }
     } else if (b.acao === "ordenar" && Array.isArray(b.ordem)) {
       cats = b.ordem.map(x => String(x).trim().slice(0, 40)).filter(Boolean);
     }
@@ -1428,8 +1442,8 @@ async function bibliotecaPublica(env) {
   const nomes = await listar(env, "bib:", 500);
   const itens = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean)
     .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
-    .map(({ id, titulo, descricao, categoria, tamanho, versao, link, partes, capa, atualizadoEm }) =>
-      ({ id, titulo, descricao, categoria, tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm }));
+    .map(({ id, titulo, descricao, categoria, cats, tamanho, versao, link, partes, capa, atualizadoEm }) =>
+      ({ id, titulo, descricao, categoria, cats: cats || (categoria ? [categoria] : []), tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm }));
   const categorias = (await lerJson(env, "bibcats")) || [];
   return new Response(JSON.stringify({ itens, categorias }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
 }
