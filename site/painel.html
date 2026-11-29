@@ -1096,13 +1096,13 @@ td{border-bottom-color:#262062}
   $('btBibSalvar').onclick=function(){
     var partes=bibLerLinks();
     if(!partes.length){msg($('msgBib'),'Coloque pelo menos um link de download (https://).','erro');return}
-    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,categoria:$('bCat').value,tamanho:$('bTam').value,versao:$('bVer').value,cats:bibLerCats(),partes:partes,descricao:$('bDesc').value};
+    var corpo={id:$('bId').value||undefined,titulo:$('bTit').value,tamanho:$('bTam').value,versao:$('bVer').value,cats:bibLerCats(),partes:partes,descricao:$('bDesc').value};
     if(BIB_CAPA)corpo.capaData=BIB_CAPA; else if($('bCapaUrl').value)corpo.capaUrl=$('bCapaUrl').value;
     var b=this;b.disabled=true;msg($('msgBib'),'Salvando…');
     api('POST','/admin/biblioteca',corpo).then(function(){msg($('msgBib'),'Salvo!','ok');bibLimpar();bibCarregar()}).catch(function(e){msg($('msgBib'),e.message,'erro')}).finally(function(){b.disabled=false});
   };
   function bibCapaUrl(c){return c?(c.indexOf('/')===0?API+c:c):''}
-  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';catChecksFill(it.cats&&it.cats.length?it.cats:(it.categoria?[it.categoria]:[]));$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
+  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';catChecksFill(it.cats&&it.cats.length?it.cats:(it.categoria?[it.categoria]:[]));$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
   function bibExcluir(it){if(!confirm('Tirar "'+it.titulo+'" da biblioteca?'))return;api('DELETE','/admin/biblioteca?id='+encodeURIComponent(it.id)).then(function(){bibCarregar()}).catch(function(e){alert(e.message)})}
   function bibCarregar(){
     if(!$('bLinks').children.length)bibResetLinks(null);
