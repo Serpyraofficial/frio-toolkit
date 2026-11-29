@@ -20,7 +20,6 @@ namespace SerpyraPC
         Dictionary<string, object> bibCache;
         string bibErro = "";
         string bibFiltro = "";
-        string bibBusca = "";
         readonly Dictionary<string, BitmapImage> bibCapas = new Dictionary<string, BitmapImage>();
 
         void TelaBiblioteca()
@@ -56,27 +55,37 @@ namespace SerpyraPC
             if (bibCache.TryGetValue("categorias", out var cv) && cv is System.Collections.IEnumerable en)
                 foreach (var x in en) { var s = Convert.ToString(x); if (!string.IsNullOrEmpty(s)) cats.Add(s); }
 
-            var busca = new TextBox { Margin = new Thickness(0, 0, 0, 12), Text = bibBusca };
+            var busca = new TextBox { Margin = new Thickness(0, 0, 0, 12) };
             T.AutomationProperties(busca, "Buscar jogo");
             col.Children.Add(busca);
 
             var comItens = cats.Where(c => itens.Any(it => Ponte.S(it, "categoria") == c)).ToList();
             var temOutros = itens.Any(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); });
-            if (comItens.Count > 0)
-            {
-                var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
-                chips.Children.Add(ChipFiltro("Tudo", ""));
-                foreach (var c in comItens) chips.Children.Add(ChipFiltro(c, c));
-                if (temOutros) chips.Children.Add(ChipFiltro("Outros", "__outros__"));
-                col.Children.Add(chips);
-            }
+            var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            col.Children.Add(chips);
 
             var grade = new StackPanel();
             col.Children.Add(grade);
+
+            Border chip(string texto, string valor)
+            {
+                var b = ChipFiltro(texto, valor);
+                b.MouseLeftButtonUp += (s, e) => { bibFiltro = valor; pintarChips(); desenhar(); };
+                return b;
+            }
+            void pintarChips()
+            {
+                chips.Children.Clear();
+                if (comItens.Count == 0) return;
+                chips.Children.Add(chip("Tudo", ""));
+                foreach (var c in comItens) chips.Children.Add(chip(c, c));
+                if (temOutros) chips.Children.Add(chip("Outros", "__outros__"));
+            }
+
             void desenhar()
             {
                 grade.Children.Clear();
-                var q = bibBusca.Trim().ToLowerInvariant();
+                var q = busca.Text.Trim().ToLowerInvariant();
                 IEnumerable<Dictionary<string, object>> porCat =
                     bibFiltro.Length == 0 ? itens :
                     bibFiltro == "__outros__" ? itens.Where(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); }) :
@@ -88,7 +97,9 @@ namespace SerpyraPC
                 if (lista.Count == 0) grade.Children.Add(T.Txt(q.Length == 0 ? "Nada nesta categoria ainda." : "Nenhum jogo com esse nome.", 14, T.Texto3));
                 foreach (var it in lista) grade.Children.Add(CartaoBiblioteca(it));
             }
-            busca.TextChanged += (s, e) => { bibBusca = busca.Text; desenhar(); };
+
+            busca.TextChanged += (s, e) => desenhar();
+            pintarChips();
             desenhar();
         }
 
@@ -106,59 +117,86 @@ namespace SerpyraPC
                 Cursor = Cursors.Hand,
                 Child = T.Txt(texto, 13.5, sel ? T.Bg : T.Texto2, sel ? FontWeights.Bold : FontWeights.SemiBold)
             };
-            b.MouseLeftButtonUp += (s, e) => { bibFiltro = valor; TelaBiblioteca(); };
             return b;
         }
 
+        // Cartao resumido: capa + titulo + info curta. Clicar abre o detalhe.
         Border CartaoBiblioteca(Dictionary<string, object> it)
         {
-            var card = new StackPanel();
-            var row = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 0) };
+            var row = new DockPanel { LastChildFill = true };
 
             var capa = Ponte.S(it, "capa");
             if (capa.Length == 0)
             {
-                var ph = new Border { Width = 92, Height = 122, CornerRadius = new CornerRadius(12), Background = T.B(T.Surface2), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
+                var ph = new Border { Width = 82, Height = 110, CornerRadius = new CornerRadius(12), Background = T.B(T.Surface2), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
                 DockPanel.SetDock(ph, Dock.Left); row.Children.Add(ph);
             }
             else
             {
-                var img = new Image { Width = 92, Height = 122, Stretch = Stretch.UniformToFill, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
-                img.Clip = new RectangleGeometry(new Rect(0, 0, 92, 122), 12, 12);
+                var img = new Image { Width = 82, Height = 110, Stretch = Stretch.UniformToFill, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
+                img.Clip = new RectangleGeometry(new Rect(0, 0, 82, 110), 12, 12);
                 CarregarCapa(img, capa);
                 DockPanel.SetDock(img, Dock.Left); row.Children.Add(img);
             }
 
-            var t = new StackPanel();
+            var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             t.Children.Add(T.Txt(Ponte.S(it, "titulo"), 17, T.Texto, FontWeights.Bold));
             var meta = string.Join("   ·   ", new[] { Ponte.S(it, "categoria"), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
             if (meta.Length > 0) { var m = T.Txt(meta, 12.5, T.Texto3); m.Margin = new Thickness(0, 4, 0, 0); t.Children.Add(m); }
-            var desc = Ponte.S(it, "descricao");
-            if (desc.Length > 0) { var d = T.Txt(desc, 13.5, T.Texto2); d.Margin = new Thickness(0, 7, 0, 0); d.TextWrapping = TextWrapping.Wrap; t.Children.Add(d); }
+            var partes = LerPartes(it);
+            var qtd = partes.Count > 1 ? partes.Count + " partes para baixar" : "Toque para ver e baixar";
+            var abrir = T.Txt(qtd, 12.5, T.Verde); abrir.Margin = new Thickness(0, 6, 0, 0); t.Children.Add(abrir);
             row.Children.Add(t);
-            card.Children.Add(row);
 
+            var card = T.Cartao(row);
+            card.Cursor = Cursors.Hand;
+            card.MouseLeftButtonUp += (s, e) => Abrir(() => TelaBibliotecaDetalhe(it));
+            return card;
+        }
+
+        void TelaBibliotecaDetalhe(Dictionary<string, object> it)
+        {
+            var meta = string.Join("   ·   ", new[] { Ponte.S(it, "categoria"), Ponte.S(it, "tamanho"), Ponte.S(it, "versao").Length > 0 ? "v" + Ponte.S(it, "versao") : "" }.Where(x => x.Length > 0));
+            var col = Pagina(Ponte.S(it, "titulo"), meta, "biblioteca-item");
+
+            var capa = Ponte.S(it, "capa");
+            if (capa.Length > 0)
+            {
+                var img = new Image { MaxWidth = 300, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 16) };
+                CarregarCapa(img, capa);
+                var moldura = new Border { CornerRadius = new CornerRadius(16), ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left, Background = T.B(T.Surface2), Child = img, Margin = new Thickness(0, 0, 0, 16) };
+                col.Children.Add(moldura);
+            }
+
+            var desc = Ponte.S(it, "descricao");
+            if (desc.Length > 0)
+            {
+                var d = T.Txt(desc, 14.5, T.Texto2); d.TextWrapping = TextWrapping.Wrap; d.Margin = new Thickness(0, 0, 0, 16);
+                col.Children.Add(d);
+            }
+
+            var partes = LerPartes(it);
+            if (partes.Count == 0) { col.Children.Add(T.Txt("Este item ainda não tem link de download.", 14, T.Texto3)); return; }
+            if (partes.Count > 1)
+            {
+                var aviso = T.Txt("Este jogo vem em " + partes.Count + " partes. Baixe todas e junte conforme a descrição.", 13, T.Texto3);
+                aviso.Margin = new Thickness(0, 0, 0, 10); col.Children.Add(aviso);
+            }
+            for (int i = 0; i < partes.Count; i++)
+            {
+                var url = Ponte.S(partes[i], "url"); var nome = Ponte.S(partes[i], "nome");
+                var rot = nome.Length > 0 ? "Baixar · " + nome : (partes.Count > 1 ? "Baixar parte " + (i + 1) : "Baixar");
+                var bb = T.Botao(rot, i == 0 ? "Lima" : "Linha", () => AbrirUrl(url));
+                bb.Margin = new Thickness(0, 0, 0, 10); bb.HorizontalAlignment = HorizontalAlignment.Stretch;
+                col.Children.Add(bb);
+            }
+        }
+
+        List<Dictionary<string, object>> LerPartes(Dictionary<string, object> it)
+        {
             var partes = Ponte.L(it, "partes") ?? new List<Dictionary<string, object>>();
             if (partes.Count == 0) { var u = Ponte.S(it, "link"); if (u.Length > 0) partes.Add(new Dictionary<string, object> { ["nome"] = "", ["url"] = u }); }
-            if (partes.Count <= 1)
-            {
-                var url = partes.Count > 0 ? Ponte.S(partes[0], "url") : "";
-                var bb = T.Botao("Baixar", "Lima", () => AbrirUrl(url));
-                bb.Margin = new Thickness(0, 12, 0, 0); bb.HorizontalAlignment = HorizontalAlignment.Stretch;
-                card.Children.Add(bb);
-            }
-            else
-            {
-                for (int i = 0; i < partes.Count; i++)
-                {
-                    var url = Ponte.S(partes[i], "url"); var nome = Ponte.S(partes[i], "nome");
-                    var rot = nome.Length > 0 ? "Baixar · " + nome : "Baixar parte " + (i + 1);
-                    var bb = T.Botao(rot, i == 0 ? "Lima" : "Linha", () => AbrirUrl(url));
-                    bb.Margin = new Thickness(0, i == 0 ? 12 : 8, 0, 0); bb.HorizontalAlignment = HorizontalAlignment.Stretch;
-                    card.Children.Add(bb);
-                }
-            }
-            return T.Cartao(card);
+            return partes;
         }
 
         void CarregarCapa(Image img, string url)

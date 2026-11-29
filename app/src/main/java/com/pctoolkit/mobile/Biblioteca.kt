@@ -233,21 +233,53 @@ private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {
     }
     if (it.descricao.isNotEmpty()) {
         val d = Ui.texto(this, it.descricao, 13f, T.texto2)
-        d.maxLines = 3; d.ellipsize = TextUtils.TruncateAt.END; d.setPadding(0, Ui.dp(this, 6), 0, 0); t.addView(d)
+        d.maxLines = 2; d.ellipsize = TextUtils.TruncateAt.END; d.setPadding(0, Ui.dp(this, 6), 0, 0); t.addView(d)
     }
+    val dica = Ui.texto(this, if (it.partes.size > 1) "${it.partes.size} partes · toque para baixar" else "Toque para ver e baixar", 12f, T.verde, Ui.medio)
+    dica.setPadding(0, Ui.dp(this, 7), 0, 0); t.addView(dica)
     linha.addView(t, Ui.peso())
     card.addView(linha)
 
-    if (it.partes.size <= 1) {
-        val url = it.partes.firstOrNull()?.url ?: it.link
-        card.addView(Ui.botao(this, "Baixar", T.verde, true) { baixarBiblioteca(url) }, Ui.linhaLp(this, 12, 0))
+    card.isClickable = true
+    card.setOnClickListener { abrirTela { telaBibliotecaDetalhe(it) } }
+    return card
+}
+
+fun MainActivity.telaBibliotecaDetalhe(it: Biblioteca.Item) {
+    Relatorio.evento("biblioteca-item")
+    val meta = listOf(it.categoria, it.tamanho, if (it.versao.isNotEmpty()) "v" + it.versao else "")
+        .filter { s -> s.isNotEmpty() }.joinToString("  ·  ")
+    val col = coluna()
+    col.addView(barraTopo(it.titulo, meta))
+
+    if (it.capa.isNotEmpty()) {
+        val iv = ImageView(this)
+        iv.adjustViewBounds = true
+        iv.maxWidth = Ui.dp(this, 260)
+        iv.scaleType = ImageView.ScaleType.FIT_START
+        iv.clipToOutline = true
+        iv.background = Ui.forma(this, 0xFF121C30.toInt(), 16, 0)
+        Biblioteca.capa(iv, this, it.capa)
+        col.addView(iv, Ui.linhaLp(this, 0, 14))
+    }
+
+    if (it.descricao.isNotEmpty()) {
+        val d = Ui.texto(this, it.descricao, 14f, T.texto2); d.setPadding(0, 0, 0, Ui.dp(this, 14)); col.addView(d)
+    }
+
+    if (it.partes.isEmpty()) {
+        col.addView(Ui.texto(this, "Este item ainda não tem link de download.", 14f, T.texto3))
     } else {
+        if (it.partes.size > 1) {
+            val av = Ui.texto(this, "Este jogo vem em ${it.partes.size} partes. Baixe todas e junte conforme a descrição.", 12.5f, T.texto3)
+            av.setPadding(0, 0, 0, Ui.dp(this, 10)); col.addView(av)
+        }
         for ((idx, p) in it.partes.withIndex()) {
-            val rotulo = if (p.nome.isNotEmpty()) "Baixar · ${p.nome}" else "Baixar parte ${idx + 1}"
-            card.addView(Ui.botao(this, rotulo, T.verde, idx == 0) { baixarBiblioteca(p.url) }, Ui.linhaLp(this, if (idx == 0) 12 else 8, 0))
+            val rotulo = if (p.nome.isNotEmpty()) "Baixar · ${p.nome}" else if (it.partes.size > 1) "Baixar parte ${idx + 1}" else "Baixar"
+            col.addView(Ui.botao(this, rotulo, T.verde, idx == 0) { baixarBiblioteca(p.url) }, Ui.linhaLp(this, 0, 10))
         }
     }
-    return card
+    setContentView(raiz(col))
 }
 
 private fun MainActivity.baixarBiblioteca(url: String) {
