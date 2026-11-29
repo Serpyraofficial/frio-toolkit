@@ -1333,6 +1333,32 @@ async function admin(req, url, env) {
     await env.PCT.delete("bibcapa:" + id);
     return json({ ok: true });
   }
+  if (rota === "bibcategorias" && req.method === "GET") {
+    return json({ categorias: (await lerJson(env, "bibcats")) || [] });
+  }
+  if (rota === "bibcategorias" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    let cats = (await lerJson(env, "bibcats")) || [];
+    const nome = String(b.nome || "").trim().slice(0, 40);
+    if (b.acao === "criar") {
+      if (nome.length < 1) return json({ erro: "Dê um nome à categoria." }, 400);
+      if (!cats.some(c => c.toLowerCase() === nome.toLowerCase())) cats.push(nome);
+    } else if (b.acao === "renomear") {
+      const novo = String(b.novo || "").trim().slice(0, 40);
+      if (novo.length < 1) return json({ erro: "Dê um novo nome à categoria." }, 400);
+      cats = cats.map(c => (c === nome ? novo : c));
+      const nomes = await listar(env, "bib:", 500);
+      for (const n of nomes) { const it = await lerJson(env, n); if (it && it.categoria === nome) { it.categoria = novo; await env.PCT.put(n, JSON.stringify(it)); } }
+    } else if (b.acao === "excluir") {
+      cats = cats.filter(c => c !== nome);
+      const nomes = await listar(env, "bib:", 500);
+      for (const n of nomes) { const it = await lerJson(env, n); if (it && it.categoria === nome) { it.categoria = ""; await env.PCT.put(n, JSON.stringify(it)); } }
+    } else if (b.acao === "ordenar" && Array.isArray(b.ordem)) {
+      cats = b.ordem.map(x => String(x).trim().slice(0, 40)).filter(Boolean);
+    }
+    await env.PCT.put("bibcats", JSON.stringify(cats));
+    return json({ ok: true, categorias: cats });
+  }
   return json({ erro: "Não encontrado" }, 404);
 }
 
@@ -1404,7 +1430,8 @@ async function bibliotecaPublica(env) {
     .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))
     .map(({ id, titulo, descricao, categoria, tamanho, versao, link, partes, capa, atualizadoEm }) =>
       ({ id, titulo, descricao, categoria, tamanho, versao, link, partes: partes || (link ? [{ nome: "", url: link }] : []), capa, atualizadoEm }));
-  return new Response(JSON.stringify({ itens }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
+  const categorias = (await lerJson(env, "bibcats")) || [];
+  return new Response(JSON.stringify({ itens, categorias }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=60", ...CORS } });
 }
 async function bibliotecaCapa(url, env) {
   const id = String(url.searchParams.get("id") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);

@@ -31,7 +31,9 @@ object Biblioteca {
     )
 
     @Volatile var itens: List<Item>? = null
+    @Volatile var categorias: List<String> = emptyList()
     @Volatile var erro: String = ""
+    var filtro: String = ""   // "" = Tudo; "__outros__" = sem categoria; senão o nome
     private val memoria = HashMap<String, Bitmap>()
 
     fun carregar(onPronto: () -> Unit) {
@@ -39,7 +41,11 @@ object Biblioteca {
             try {
                 val (code, txt) = Servidor.http("GET", "/biblioteca", null)
                 if (code == 200) {
-                    val arr = JSONObject(txt).optJSONArray("itens")
+                    val raiz = JSONObject(txt)
+                    val cats = ArrayList<String>()
+                    raiz.optJSONArray("categorias")?.let { for (k in 0 until it.length()) it.optString(k).takeIf { s -> s.isNotEmpty() }?.let { s -> cats.add(s) } }
+                    categorias = cats
+                    val arr = raiz.optJSONArray("itens")
                     val l = ArrayList<Item>()
                     if (arr != null) for (i in 0 until arr.length()) {
                         val o = arr.getJSONObject(i)
@@ -134,12 +140,37 @@ fun MainActivity.telaBiblioteca() {
         setContentView(raiz(col)); return
     }
 
-    for (it in lista) {
-        col.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
-        Biblioteca.marcarVisto(it)
+    // filtros por categoria
+    val comItens = Biblioteca.categorias.filter { c -> lista.any { it.categoria == c } }
+    val temOutros = lista.any { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
+    if (comItens.isNotEmpty()) {
+        val fila = Ui.horizontal(this); fila.gravity = Gravity.CENTER_VERTICAL
+        fila.addView(chipFiltro("Tudo", "", Biblioteca.filtro == ""))
+        for (c in comItens) { fila.addView(Ui.espaco(this, 8, 1)); fila.addView(chipFiltro(c, c, Biblioteca.filtro == c)) }
+        if (temOutros) { fila.addView(Ui.espaco(this, 8, 1)); fila.addView(chipFiltro("Outros", "__outros__", Biblioteca.filtro == "__outros__")) }
+        val sc = android.widget.HorizontalScrollView(this); sc.isHorizontalScrollBarEnabled = false; sc.addView(fila)
+        col.addView(sc, Ui.linhaLp(this, 0, 12))
     }
+
+    val mostrados = when {
+        Biblioteca.filtro.isEmpty() -> lista
+        Biblioteca.filtro == "__outros__" -> lista.filter { it.categoria.isEmpty() || it.categoria !in Biblioteca.categorias }
+        else -> lista.filter { it.categoria == Biblioteca.filtro }
+    }
+    if (mostrados.isEmpty()) col.addView(Ui.texto(this, "Nada nesta categoria ainda.", 14f, T.texto3), Ui.linhaLp(this, 4, 0))
+    for (it in mostrados) col.addView(cartaoBiblioteca(it), Ui.linhaLp(this, 0, 12))
+    for (it in lista) Biblioteca.marcarVisto(it)
     Store.putInt("bib_novidades", 0)
     setContentView(raiz(col))
+}
+
+private fun MainActivity.chipFiltro(texto: String, valor: String, sel: Boolean): View {
+    val tv = Ui.texto(this, texto, 13.5f, if (sel) 0xFF07081A.toInt() else T.texto2, if (sel) Ui.negrito else Ui.medio)
+    tv.setPadding(Ui.dp(this, 15), Ui.dp(this, 9), Ui.dp(this, 15), Ui.dp(this, 9))
+    tv.background = Ui.forma(this, if (sel) T.verde else T.surface, 50, if (sel) T.verde else T.outline)
+    tv.isClickable = true
+    tv.setOnClickListener { Biblioteca.filtro = valor; abrirTelaAtual { telaBiblioteca() } }
+    return tv
 }
 
 private fun MainActivity.cartaoBiblioteca(it: Biblioteca.Item): View {

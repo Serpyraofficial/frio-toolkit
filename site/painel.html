@@ -581,14 +581,30 @@ td{border-bottom-color:#262062}
  .bib-item .ac{display:flex;gap:6px;padding:0 10px 10px}
  .bib-item .ac button{flex:1;font-size:12px;min-height:34px;padding:6px 8px}
  .bib-link{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+ .bib-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+ .bib-cat{display:flex;align-items:center;gap:8px;background:#0e1726;border:1px solid #1c2740;border-radius:12px;padding:7px 10px}
+ .bib-cat b{font-weight:650}
+ .bib-cat button{background:none;border:0;color:var(--t3);cursor:pointer;font-size:13px;padding:2px 4px}
+ .bib-cat button:hover{color:var(--tinta)}
+ #aba-biblioteca select{width:100%;font:inherit;font-size:15px;background:#0b1327;color:var(--tinta);border:1px solid #2a3550;border-radius:11px;padding:11px 12px;min-height:46px}
  </style>
+ <div class="card">
+  <div class="card-t"><span class="ic am"><svg class="i"><use href="#ic-biblioteca"/></svg></span><h2>Categorias</h2></div>
+  <div class="card-d">Crie as categorias (ex.: PC, Android). Depois, no formulário abaixo, escolha a categoria de cada jogo. Renomear ou excluir aqui reclassifica os jogos automaticamente.</div>
+  <div class="linha" style="align-items:flex-end">
+   <label style="flex:1 1 220px">Nova categoria<input id="bCatNova" maxlength="40" placeholder="Ex.: PC"></label>
+   <button class="b prin" id="btCatCriar" type="button">Criar categoria</button>
+  </div>
+  <div id="bCats" class="bib-cats"></div>
+  <div class="msg" id="msgCat"></div>
+ </div>
  <div class="card">
   <div class="card-t"><span class="ic"><svg class="i"><use href="#ic-biblioteca"/></svg></span><h2>Adicionar à biblioteca</h2></div>
   <div class="card-d">Coloque aqui só conteúdo que é seu para distribuir: seus próprios jogos, demos, código aberto/homebrew, ou material que o autor liberou. O app mostra a capa e o botão de baixar, que abre o link que você colocar. Capa até ~1 MB.</div>
   <input type="hidden" id="bId">
   <div class="linha">
    <label style="flex:1 1 220px">Título<input id="bTit" maxlength="120" placeholder="Nome do jogo ou arquivo"></label>
-   <label class="meia" style="width:150px">Categoria (opcional)<input id="bCat" maxlength="40" placeholder="Ex.: Corrida"></label>
+   <label class="meia" style="width:180px">Categoria<select id="bCat"></select></label>
    <label class="meia" style="width:120px">Tamanho<input id="bTam" maxlength="40" placeholder="Ex.: 30 GB"></label>
    <label class="meia" style="width:110px">Versão<input id="bVer" maxlength="40" placeholder="Ex.: 1.2"></label>
   </div>
@@ -1015,7 +1031,40 @@ td{border-bottom-color:#262062}
   };
 
   // biblioteca
-  var BIB=[], BIB_CAPA='';
+  var BIB=[], BIB_CAPA='', CATS=[];
+  function catSelectFill(sel){
+    var s=$('bCat'); if(!s)return;
+    var atual=sel!=null?sel:s.value;
+    var opts='<option value="">Sem categoria</option>',vistos={};
+    CATS.forEach(function(c){vistos[c]=1;opts+='<option value="'+esc(c)+'">'+esc(c)+'</option>'});
+    if(atual&&!vistos[atual])opts+='<option value="'+esc(atual)+'">'+esc(atual)+'</option>';
+    s.innerHTML=opts; s.value=atual||'';
+  }
+  function catsRender(){
+    var g=$('bCats');
+    if(!CATS.length){g.innerHTML='<span class="vazio" style="padding:4px 0">Nenhuma categoria ainda.</span>';return}
+    g.innerHTML='';
+    CATS.forEach(function(c){
+      var el=document.createElement('div');el.className='bib-cat';el.innerHTML='<b>'+esc(c)+'</b>';
+      var ren=document.createElement('button');ren.textContent='renomear';ren.onclick=function(){catRenomear(c)};
+      var del=document.createElement('button');del.textContent='excluir';del.onclick=function(){catExcluir(c)};
+      el.appendChild(ren);el.appendChild(del);g.appendChild(el);
+    });
+  }
+  function catsCarregar(){return api('GET','/admin/bibcategorias').then(function(r){CATS=r.categorias||[];catsRender();catSelectFill()}).catch(function(){})}
+  $('btCatCriar').onclick=function(){
+    var nome=$('bCatNova').value.trim(); if(!nome){msg($('msgCat'),'Escreva o nome da categoria.','erro');return}
+    api('POST','/admin/bibcategorias',{acao:'criar',nome:nome}).then(function(r){CATS=r.categorias||[];$('bCatNova').value='';catsRender();catSelectFill();msg($('msgCat'),'Categoria criada.','ok')}).catch(function(e){msg($('msgCat'),e.message,'erro')});
+  };
+  $('bCatNova').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('btCatCriar').click()}};
+  function catRenomear(c){
+    var novo=prompt('Novo nome para a categoria "'+c+'":',c); if(novo==null)return; novo=novo.trim(); if(!novo)return;
+    api('POST','/admin/bibcategorias',{acao:'renomear',nome:c,novo:novo}).then(function(r){CATS=r.categorias||[];catsRender();catSelectFill();bibCarregar()}).catch(function(e){alert(e.message)});
+  }
+  function catExcluir(c){
+    if(!confirm('Excluir a categoria "'+c+'"? Os jogos dela ficam sem categoria.'))return;
+    api('POST','/admin/bibcategorias',{acao:'excluir',nome:c}).then(function(r){CATS=r.categorias||[];catsRender();catSelectFill();bibCarregar()}).catch(function(e){alert(e.message)});
+  }
   function bibLinkRow(nome,url){
     var row=document.createElement('div');row.className='bib-link';
     var n=document.createElement('input');n.className='bl-nome';n.maxLength=40;n.placeholder='Nome (ex.: Parte 1)';n.value=nome||'';n.style.flex='0 0 170px';
@@ -1027,7 +1076,7 @@ td{border-bottom-color:#262062}
   }
   function bibLerLinks(){return [].map.call(document.querySelectorAll('#bLinks .bib-link'),function(r){return {nome:r.querySelector('.bl-nome').value.trim(),url:r.querySelector('.bl-url').value.trim()}}).filter(function(p){return p.url})}
   function bibResetLinks(partes){$('bLinks').innerHTML='';if(partes&&partes.length)partes.forEach(function(p){bibLinkRow(p.nome,p.url)});else bibLinkRow('','')}
-  function bibLimpar(){['bId','bTit','bCat','bTam','bVer','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';bibResetLinks(null);msg($('msgBib'),'')}
+  function bibLimpar(){['bId','bTit','bTam','bVer','bDesc','bCapaUrl'].forEach(function(i){$(i).value=''});catSelectFill('');BIB_CAPA='';$('bCapaArq').value='';$('bCapaPrev').style.display='none';bibResetLinks(null);msg($('msgBib'),'')}
   $('bCapaArq').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var img=new Image();img.onload=function(){var mx=800,r=Math.min(1,mx/img.width),w=Math.round(img.width*r),h=Math.round(img.height*r);var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);var q=0.82,d=cv.toDataURL('image/jpeg',q);while(d.length>1300000&&q>0.4){q-=0.1;d=cv.toDataURL('image/jpeg',q)}BIB_CAPA=d;$('bCapaPrev').src=d;$('bCapaPrev').style.display='block';$('bCapaUrl').value=''};img.onerror=function(){msg($('msgBib'),'Não consegui ler essa imagem.','erro')};img.src=URL.createObjectURL(f)};
   $('bCapaUrl').oninput=function(){if(this.value){$('bCapaPrev').src=this.value;$('bCapaPrev').style.display='block';BIB_CAPA=''}};
   $('btBibNovo').onclick=bibLimpar;
@@ -1041,10 +1090,11 @@ td{border-bottom-color:#262062}
     api('POST','/admin/biblioteca',corpo).then(function(){msg($('msgBib'),'Salvo!','ok');bibLimpar();bibCarregar()}).catch(function(e){msg($('msgBib'),e.message,'erro')}).finally(function(){b.disabled=false});
   };
   function bibCapaUrl(c){return c?(c.indexOf('/')===0?API+c:c):''}
-  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
+  function bibEditar(it){$('bId').value=it.id;$('bTit').value=it.titulo||'';$('bCat').value=it.categoria||'';$('bTam').value=it.tamanho||'';$('bVer').value=it.versao||'';catSelectFill(it.categoria||'');$('bDesc').value=it.descricao||'';bibResetLinks(it.partes&&it.partes.length?it.partes:(it.link?[{nome:'',url:it.link}]:null));$('bCapaUrl').value='';BIB_CAPA='';if(it.capa){$('bCapaPrev').src=bibCapaUrl(it.capa);$('bCapaPrev').style.display='block'}else{$('bCapaPrev').style.display='none'}window.scrollTo(0,0);$('bTit').focus()}
   function bibExcluir(it){if(!confirm('Tirar "'+it.titulo+'" da biblioteca?'))return;api('DELETE','/admin/biblioteca?id='+encodeURIComponent(it.id)).then(function(){bibCarregar()}).catch(function(e){alert(e.message)})}
   function bibCarregar(){
     if(!$('bLinks').children.length)bibResetLinks(null);
+    catsCarregar();
     return api('GET','/admin/biblioteca').then(function(r){
       BIB=r.itens||[];var g=$('bGrade');
       if(!BIB.length){g.innerHTML='<p class="vazio">Nada ainda. Adicione o primeiro item acima.</p>';return}
