@@ -261,7 +261,7 @@ async function liberar(env, id, valorPago) {
   await env.PCT.put("chave:" + p.codigo, JSON.stringify({ chave: p.chave, dia, email: p.email }));
   const em = (await lerJson(env, "email:" + p.email)) || {};
   await env.PCT.put("email:" + p.email, JSON.stringify({ codigo: p.codigo, dia, troca: em.troca || 0, otp: "", pc: em.pc, pcEm: em.pcEm }));
-  if (/^IND/.test(p.cupom || "")) await premiarIndicacao(env, p.cupom.slice(3), p.codigo, p.plano);
+  if (/^IND/.test(p.cupom || "")) { await premiarIndicacao(env, p.cupom.slice(3), p.codigo, p.plano); await registrarIndPaga(env, p); }
   else if (p.cupom && p.cupom !== "RENOVA10") {
     const c = await lerJson(env, "cupom:" + p.cupom);
     if (c) { c.usos = (c.usos || 0) + 1; c.receita = (c.receita || 0) + p.valor; c.comissaoTotal = (c.comissaoTotal || 0) + Math.round(p.valor * (c.comissao != null ? c.comissao : COMISSAO_PADRAO) / 100); await env.PCT.put("cupom:" + p.cupom, JSON.stringify(c)); }
@@ -270,6 +270,14 @@ async function liberar(env, id, valorPago) {
 }
 
 /* ---------------- indicação e presente ---------------- */
+async function registrarIndPaga(env, p) {
+  try {
+    const l = (await lerJson(env, "indpagas")) || [];
+    l.unshift({ ref: (p.cupom || "").slice(3), comprador: p.codigo || "", email: p.email || "", valor: p.valor, plano: p.plano, numero: p.numero, quando: p.pagoEm || new Date().toISOString() });
+    await env.PCT.put("indpagas", JSON.stringify(l.slice(0, 300)));
+  } catch (e) { }
+}
+
 async function premiarIndicacao(env, ref, comprador, plano) {
   if (!codigoValido(ref) || ref === comprador) return;
   const c = await lerJson(env, "chave:" + ref);
@@ -1336,6 +1344,15 @@ async function admin(req, url, env) {
     await env.PCT.delete("bib:" + id);
     await env.PCT.delete("bibcapa:" + id);
     return json({ ok: true });
+  }
+  if (rota === "indicacoes" && req.method === "GET") {
+    const l = (await lerJson(env, "indpagas")) || [];
+    const porCodigo = {};
+    for (const x of l) { const k = "IND" + x.ref; (porCodigo[k] = porCodigo[k] || { codigo: k, n: 0, centavos: 0 }); porCodigo[k].n++; porCodigo[k].centavos += x.valor || 0; }
+    return json({
+      pagas: l.map(x => ({ codigo: "IND" + x.ref, comprador: x.comprador ? (x.comprador.slice(0, 4) + "-" + x.comprador.slice(4)) : "", email: x.email, valor: reais(x.valor || 0), plano: x.plano, numero: x.numero, quando: x.quando })),
+      porCodigo: Object.values(porCodigo).sort((a, b) => b.centavos - a.centavos).map(c => ({ codigo: c.codigo, n: c.n, total: reais(c.centavos) }))
+    });
   }
   if (rota === "bibrelatos" && req.method === "GET") {
     return json({ relatos: (await lerJson(env, "bibreports")) || [] });
