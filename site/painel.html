@@ -331,6 +331,7 @@ td{border-bottom-color:#262062}
  <button class="aba-b" data-ir="cortesia"><svg class="i"><use href="#ic-presente"/></svg><span class="rot">Cortesias</span></button>
  <button class="aba-b" data-ir="clientes"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Clientes</span></button>
  <button class="aba-b" data-ir="cupons"><svg class="i"><use href="#ic-cupom"/></svg><span class="rot">Cupons</span></button>
+ <button class="aba-b" data-ir="indicacoes"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Indicações</span></button>
  <button class="aba-b" data-ir="avisos"><svg class="i"><use href="#ic-aviso"/></svg><span class="rot">Promoção</span></button>
  <button class="aba-b" data-ir="relatos"><svg class="i"><use href="#ic-pessoa"/></svg><span class="rot">Relatos e avaliações</span><span class="bdg" id="rlBadge" hidden></span></button>
  <button class="aba-b" data-ir="erros"><svg class="i"><use href="#ic-erro"/></svg><span class="rot">Erros</span><span class="bdg" id="erBadge" hidden></span></button>
@@ -567,6 +568,19 @@ td{border-bottom-color:#262062}
   <div class="card-t"><span class="ic am"><svg class="i"><use href="#ic-relat"/></svg></span><h2 id="relTit">Relatório</h2></div>
   <div class="acao-l" style="margin-top:0"><button class="b l" id="btRelImprimir">Salvar em PDF / imprimir</button><button class="b l" id="btRelCopiar">Copiar em texto</button><button class="b l" id="btRelApagar" style="color:var(--verm)">Apagar</button></div>
   <div class="rel" id="relVer"></div>
+ </div>
+</section>
+
+<section class="aba" id="aba-indicacoes">
+ <div class="card">
+  <div class="card-t"><span class="ic am"><svg class="i"><use href="#ic-pessoa"/></svg></span><h2>Quem mais traz vendas</h2></div>
+  <div class="card-d">Total pago por cada código de indicação. Quanto cada pessoa que compartilhou já gerou em vendas.</div>
+  <div id="indPorCodigo"><p class="vazio">Carregando…</p></div>
+ </div>
+ <div class="card">
+  <div class="card-t"><span class="ic"><svg class="i"><use href="#ic-pix"/></svg></span><h2>Pagamentos por indicação</h2></div>
+  <div class="card-d">Cada compra feita com um código: o valor e de quem é o código.</div>
+  <div id="indPagas"><p class="vazio">Carregando…</p></div>
  </div>
 </section>
 
@@ -1165,12 +1179,21 @@ td{border-bottom-color:#262062}
   $('btRelatosLimpar').onclick=function(){if(!confirm('Limpar todos os relatos?'))return;api('DELETE','/admin/bibrelatos').then(function(){relatosCarregar()}).catch(function(e){alert(e.message)})};
   function catMover(c,dir){var i=CATS.indexOf(c),j=i+dir;if(i<0||j<0||j>=CATS.length)return;var t=CATS[i];CATS[i]=CATS[j];CATS[j]=t;api('POST','/admin/bibcategorias',{acao:'ordenar',ordem:CATS}).then(function(r){CATS=r.categorias||CATS;catsRender();catChecksFill()}).catch(function(e){alert(e.message)})}
 
+  function carregarIndicacoes(){
+    api('GET','/admin/indicacoes').then(function(r){
+      var pc=r.porCodigo||[], pg=r.pagas||[];
+      $('indPorCodigo').innerHTML = pc.length ? pc.map(function(c){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #1c2740"><b>'+esc(c.codigo)+'</b><span>'+esc(c.total)+' <span style="color:#8B90C2">· '+c.n+' venda(s)</span></span></div>'}).join('') : '<p class="vazio">Ninguém pagou por indicação ainda.</p>';
+      $('indPagas').innerHTML = pg.length ? pg.map(function(x){return '<div style="padding:10px 0;border-bottom:1px solid #1c2740"><div style="display:flex;justify-content:space-between"><b>'+esc(x.valor)+'</b><span style="color:#8B90C2">'+esc(data(x.quando))+'</span></div><div style="color:#B8BEF0;font-size:13px;margin-top:2px">código '+esc(x.codigo)+' · '+esc(x.plano||'')+(x.email?' · '+esc(x.email):'')+'</div></div>'}).join('') : '<p class="vazio">Nenhum pagamento por indicação ainda.</p>';
+    }).catch(function(e){$('indPorCodigo').innerHTML='<p class="vazio">'+esc(e.message)+'</p>'});
+  }
+
   // abas
   function irAba(n){
     [].forEach.call(document.querySelectorAll('.aba'),function(a){a.classList.toggle('on',a.id==='aba-'+n)});
     [].forEach.call(document.querySelectorAll('.aba-b'),function(b){var on=b.getAttribute('data-ir')===n;b.classList.toggle('on',on);if(on)b.scrollIntoView({inline:'center',block:'nearest'})});
     try{localStorage.setItem('pct_aba',n)}catch(e){}
     if(n==='biblioteca')bibCarregar();
+    if(n==='indicacoes')carregarIndicacoes();
     window.scrollTo(0,0);
   }
   [].forEach.call(document.querySelectorAll('.aba-b'),function(b){b.onclick=function(){irAba(b.getAttribute('data-ir'))}});
