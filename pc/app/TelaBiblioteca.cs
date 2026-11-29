@@ -20,6 +20,7 @@ namespace SerpyraPC
         Dictionary<string, object> bibCache;
         string bibErro = "";
         string bibFiltro = "";
+        string bibBusca = "";
         readonly Dictionary<string, BitmapImage> bibCapas = new Dictionary<string, BitmapImage>();
 
         void TelaBiblioteca()
@@ -54,6 +55,11 @@ namespace SerpyraPC
             var cats = new List<string>();
             if (bibCache.TryGetValue("categorias", out var cv) && cv is System.Collections.IEnumerable en)
                 foreach (var x in en) { var s = Convert.ToString(x); if (!string.IsNullOrEmpty(s)) cats.Add(s); }
+
+            var busca = new TextBox { Margin = new Thickness(0, 0, 0, 12), Text = bibBusca };
+            T.AutomationProperties(busca, "Buscar jogo");
+            col.Children.Add(busca);
+
             var comItens = cats.Where(c => itens.Any(it => Ponte.S(it, "categoria") == c)).ToList();
             var temOutros = itens.Any(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); });
             if (comItens.Count > 0)
@@ -65,13 +71,25 @@ namespace SerpyraPC
                 col.Children.Add(chips);
             }
 
-            IEnumerable<Dictionary<string, object>> mostrados =
-                bibFiltro.Length == 0 ? itens :
-                bibFiltro == "__outros__" ? itens.Where(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); }) :
-                itens.Where(it => Ponte.S(it, "categoria") == bibFiltro);
-            var lista = mostrados.ToList();
-            if (lista.Count == 0) col.Children.Add(T.Txt("Nada nesta categoria ainda.", 14, T.Texto3));
-            foreach (var it in lista) col.Children.Add(CartaoBiblioteca(it));
+            var grade = new StackPanel();
+            col.Children.Add(grade);
+            void desenhar()
+            {
+                grade.Children.Clear();
+                var q = bibBusca.Trim().ToLowerInvariant();
+                IEnumerable<Dictionary<string, object>> porCat =
+                    bibFiltro.Length == 0 ? itens :
+                    bibFiltro == "__outros__" ? itens.Where(it => { var c = Ponte.S(it, "categoria"); return c.Length == 0 || !cats.Contains(c); }) :
+                    itens.Where(it => Ponte.S(it, "categoria") == bibFiltro);
+                var lista = (q.Length == 0 ? porCat : porCat.Where(it =>
+                    Ponte.S(it, "titulo").ToLowerInvariant().Contains(q) ||
+                    Ponte.S(it, "descricao").ToLowerInvariant().Contains(q) ||
+                    Ponte.S(it, "categoria").ToLowerInvariant().Contains(q))).ToList();
+                if (lista.Count == 0) grade.Children.Add(T.Txt(q.Length == 0 ? "Nada nesta categoria ainda." : "Nenhum jogo com esse nome.", 14, T.Texto3));
+                foreach (var it in lista) grade.Children.Add(CartaoBiblioteca(it));
+            }
+            busca.TextChanged += (s, e) => { bibBusca = busca.Text; desenhar(); };
+            desenhar();
         }
 
         Border ChipFiltro(string texto, string valor)
