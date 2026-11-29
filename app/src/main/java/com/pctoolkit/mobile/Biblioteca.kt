@@ -421,10 +421,11 @@ fun MainActivity.telaBibliotecaDetalhe(it: Biblioteca.Item) {
                 Biblioteca.marcarBaixou(it.id); Biblioteca.registrarBaixou(it.id); baixarBiblioteca(p.url)
             }, Ui.linhaLp(this, 0, 10))
         }
+        val idRep = it.id
         val rep = Ui.texto(this, "Link não funciona? Avise a gente", 12.5f, T.texto3, Ui.medio)
         rep.setPadding(0, Ui.dp(this, 10), 0, 0); rep.isClickable = true
         rep.setOnClickListener {
-            Biblioteca.reportar(it.id, ""); android.widget.Toast.makeText(this, "Obrigado! Avisamos o dono.", android.widget.Toast.LENGTH_SHORT).show()
+            Biblioteca.reportar(idRep, ""); android.widget.Toast.makeText(this, "Obrigado! Avisamos o dono.", android.widget.Toast.LENGTH_SHORT).show()
         }
         col.addView(rep)
     }
