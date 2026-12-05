@@ -85,9 +85,9 @@ object ModoJogo {
         if (op["mj_dnd"] == true && !Sh.privOk() && !con.garantirNome("Não perturbe")) op["mj_dnd"] = false
         if (op["mj_painel"] == true && !con.garantirNome("Sobrepor a outros apps")) op["mj_painel"] = false
         if (op["mj_botoes"] == true) {
-            if (!Sh.privOk() && !Priv.ativar(con)) op["mj_botoes"] = false
+            if (!Sh.privOk()) op["mj_botoes"] = false
             else if (!con.garantirNome("Sobrepor a outros apps") || !Injetor.preparar()) op["mj_botoes"] = false
-            if (op["mj_botoes"] != true) con.aviso("Os botões não vão abrir sozinhos desta vez (precisa do modo automático e da sobreposição).")
+            if (op["mj_botoes"] != true) con.aviso("Os botões no jogo precisam do Shizuku (ligue em Manutenção → Shizuku) ou de root, além da sobreposição.")
         }
         if (!Acesso.notificacoes()) con.garantirNome("Notificações")
         val detecta = Acesso.uso()
@@ -98,8 +98,7 @@ object ModoJogo {
         val limite = Store.int("limite_bateria", 43)
         if (op["mj_frio"] == null) op["mj_frio"] = false
         if (op["mj_frio"] == true && !Frio.pode()) {
-            con.aviso("O Modo Frio precisa do modo completo para mexer na tela e no FPS. Sem ele, só o alerta de calor funciona.")
-            if (con.ask("Ativar o modo automático agora?")) Priv.ativar(con)
+            con.aviso("O Modo Frio precisa do acesso avançado (comando no PC, ou Shizuku em Manutenção → Shizuku, ou root) para mexer na tela e no FPS. Sem ele, só o alerta de calor funciona.")
             if (!Frio.pode()) op["mj_frio"] = false
         }
         if (op["mj_frio"] == true) con.info("Modo Frio: começa a agir perto de $limite °C (mude em Temperatura > Alerta de calor).")
