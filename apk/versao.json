@@ -1,8 +1,8 @@
 {
- "versionCode": 96,
- "versionName": "5.33",
- "notas": "- Biblioteca muito melhor: curtir, compartilhar, \"meus downloads\", recentes, ordenar e busca\n- Aviso de novidade e capa automática quando o jogo não tem capa\n- Avise com um toque se um link não estiver funcionando\n- Correções e melhorias",
- "sha256": "9b738c9b04a3abb1a480f28ab6c00cf52ad5c093fc37024c8c0c796da3fb1459",
- "tamanho": 4909245,
- "arquivo": "SerpyraToolkit-5.33-9b738c9b04.apk"
+ "versionCode": 98,
+ "versionName": "5.35",
+ "notas": "- Modo automático mais simples e confiável: ative pelo Shizuku (grátis) ou por 1 comando no PC\n- Todas as funções continuam funcionando normalmente\n- Correções e melhorias",
+ "sha256": "7ab3a2eaad080e746ed1405280d8fd6a190f35ebfa7627c590f948f8308faab2",
+ "tamanho": 1552831,
+ "arquivo": "SerpyraToolkit-5.35-7ab3a2eaad.apk"
 }
