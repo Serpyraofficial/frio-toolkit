@@ -110,9 +110,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
-        <receiver
-            android:name=".ParearReceiver"
-            android:exported="false" />
         <provider
             android:name=".ImagemProvider"
             android:authorities="${applicationId}.imagens"

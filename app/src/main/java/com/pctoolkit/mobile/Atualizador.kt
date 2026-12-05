@@ -461,7 +461,6 @@ class AtualizacaoJob : android.app.job.JobService() {
             try { Mensagens.conferir(applicationContext) } catch (e: Throwable) { }
             try { Semanal.conferir(applicationContext) } catch (e: Throwable) { }
             try { Integridade.conferir() } catch (e: Throwable) { }
-            try { if (!Priv.permitido()) Interno.religar(applicationContext) } catch (e: Throwable) { }
             try { Relatorio.enviar() } catch (e: Throwable) { }
             jobFinished(p, false)
         }.start()

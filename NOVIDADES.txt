@@ -1,2 +1,3 @@
-- Novo: Ping por servidor de jogo — veja qual região (BR, EUA, Europa…) tem o menor ping
+- Modo automático mais simples e confiável: ative pelo Shizuku (grátis) ou por 1 comando no PC
+- Todas as funções continuam funcionando normalmente
 - Correções e melhorias
