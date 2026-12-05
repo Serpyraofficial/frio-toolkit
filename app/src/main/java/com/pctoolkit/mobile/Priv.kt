@@ -10,8 +10,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Modo automatico via Shizuku: o app roda comandos com o mesmo poder de um cabo ADB,
+ * Modo automatico via Shizuku (app gratuito): o app roda comandos com o mesmo poder de um cabo ADB,
  * sem PC e sem root. Com isso ele libera as proprias permissoes e aplica os ajustes sozinho.
+ * O acesso avancado tambem pode vir de 1 comando no PC (WRITE_SECURE_SETTINGS) ou de root.
  */
 object Priv {
     const val PKG = "moe.shizuku.privileged.api"
@@ -26,14 +27,12 @@ object Priv {
         rodando() && !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     } catch (e: Throwable) { false }
 
-    /** Pode rodar comandos com o poder do ADB: pelo Shizuku ou pelo modo completo do proprio app. */
-    fun pronto(): Boolean = permitido() || Interno.pronto()
+    /** Pode rodar comandos com o poder do ADB pelo Shizuku. */
+    fun pronto(): Boolean = permitido()
 
     fun estado(ctx: Context): String = when {
         pronto() -> "Ativo"
-        Interno.pareado() -> "Reconectar"
         rodando() -> "Falta permitir"
-        Interno.suportado() -> "Desligado"
         instalado(ctx) -> "Instalado, desligado"
         else -> "Desligado"
     }
@@ -69,14 +68,14 @@ object Priv {
 
     /** Processo longo com o poder do ADB (para leitura continua, ex.: getevent). */
     fun processo(cmd: String): Process? {
-        if (!permitido()) return Interno.processo(cmd)
+        if (!permitido()) return null
         val m = metodo ?: return null
         return try { val p = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as Process; p.outputStream.close(); p } catch (e: Throwable) { Log2.registrar("processo: $e"); null }
     }
 
     /** Processo com o poder do ADB cuja entrada fica aberta (para mandar um arquivo, ex.: pm install -S). */
     fun processoComEntrada(cmd: String): Process? {
-        if (!permitido()) return Interno.processo(cmd)
+        if (!permitido()) return null
         val m = metodo ?: return null
         return try { m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as Process } catch (e: Throwable) { Log2.registrar("processo: $e"); null }
     }
@@ -96,7 +95,7 @@ object Priv {
     }
 
     fun exec(cmd: String, timeoutS: Long = 60): Sh.R {
-        if (!permitido()) return if (Interno.pronto()) Interno.exec(cmd, timeoutS) else Sh.R(-1, "", "modo completo desligado")
+        if (!permitido()) return Sh.R(-1, "", "modo automático desligado")
         val m = metodo ?: return Sh.R(-1, "", "Shizuku sem newProcess")
         return try {
             val p = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as Process
@@ -144,8 +143,6 @@ object Priv {
     /** Passo a passo de ativacao, dentro de uma tarefa. Devolve true se ficou pronto. */
     fun ativar(con: Console): Boolean {
         val ctx = con.ctx
-        // Android 11+: o proprio app faz a conexao, sem instalar o Shizuku
-        if (!pronto() && !rodando() && Interno.suportado()) return ModoCompleto.executar(con)
         con.subtitulo("Modo automático (Shizuku)")
         if (pronto()) { val n = autoConfigurar(true); con.ok("Shizuku ativo · $n permissões liberadas automaticamente"); return true }
         if (!instalado(ctx)) {

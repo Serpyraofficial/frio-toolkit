@@ -577,7 +577,6 @@ class GameService : Service() {
             // reforca o boost a cada 30 s (o sistema/fabricante pode desligar sozinho)
             if (agora - ultimoReforco > 30_000) {
                 ultimoReforco = agora
-                if (!Sh.privOk() && Interno.pareado()) try { Interno.religar(this) } catch (e: Throwable) { }
                 val ok = !Sh.privOk() && Store.str("modo_perm") != "manual" && Priv.instalado(this)
                 if (ok && !shizukuCaiu) { shizukuCaiu = true; avisar(ID + 4, "Shizuku desligou", "O Modo Jogo continua, mas sem os ajustes automáticos. Abra o Shizuku e toque em Iniciar para voltar.") }
                 if (Sh.privOk() && shizukuCaiu) { shizukuCaiu = false; try { getSystemService(NotificationManager::class.java).cancel(ID + 4) } catch (e: Exception) { } }
