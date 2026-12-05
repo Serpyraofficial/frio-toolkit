@@ -1,3 +1,4 @@
-- Modo automático mais simples e confiável: ative pelo Shizuku (grátis) ou por 1 comando no PC
-- Todas as funções continuam funcionando normalmente
+- Modo automático mais simples: libere os ajustes pelo PC com 1 comando, sem root
+- Shizuku agora é opcional, em Manutenção → Shizuku (controles no jogo sem PC nem root)
+- Todas as funções continuam funcionando
 - Correções e melhorias

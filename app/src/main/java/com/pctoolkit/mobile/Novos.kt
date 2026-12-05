@@ -560,7 +560,7 @@ object Avaliar {
     }
 }
 
-/** Contagens anonimas para o painel: quantos abriram o app no dia e como foi a ativacao do modo completo. */
+/** Contagens anonimas para o painel: quantos abriram o app no dia e como foi a ativacao do acesso avancado. */
 object Uso {
     private fun mandar(o: JSONObject) {
         if (!Vendedor.automatico()) return

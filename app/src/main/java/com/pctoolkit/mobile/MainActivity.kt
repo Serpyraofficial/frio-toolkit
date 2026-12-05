@@ -153,19 +153,10 @@ class Console(private val act: MainActivity, private val tv: TextView, private v
     /** Garante uma permissao: explica, abre a tela certa e confere na volta. */
     fun garantir(p: Permissao): Boolean {
         if (p.ok) return true
-        if (Modo.permissoesAuto()) {
-            if (!Priv.pronto() && Priv.rodando()) Priv.pedir()
-            if (Priv.pronto()) {
-                Priv.autoConfigurar(true)
-                val ok = Acesso.lista().firstOrNull { it.nome == p.nome }?.ok ?: false
-                if (ok) { ok("${p.nome}: liberado automaticamente"); return true }
-            } else if (!Store.bool("shizuku_oferecido", false)) {
-                Store.putBool("shizuku_oferecido", true)
-                if (perguntar("Quer que o app libere esta e as outras permissões sozinho?\n\nPara isso ele usa o Shizuku (app gratuito, sem root e sem PC) ou 1 comando no PC. Leva 1 minuto, só na primeira vez.", "Configurar", "Fazer manualmente") && Priv.ativar(this)) {
-                    val ok = Acesso.lista().firstOrNull { it.nome == p.nome }?.ok ?: false
-                    if (ok) return true
-                }
-            }
+        if (Modo.permissoesAuto() && Priv.pronto()) {
+            Priv.autoConfigurar(true)
+            val ok = Acesso.lista().firstOrNull { it.nome == p.nome }?.ok ?: false
+            if (ok) { ok("${p.nome}: liberado automaticamente"); return true }
         }
         if (!ask("${p.nome}\n\n${p.desc}\n\nVou abrir a tela do Android para você permitir.", "Permitir", "Agora não")) return false
         if (p.runtime != null) act.pedirPermissaoRuntime(p.runtime)
@@ -278,7 +269,7 @@ class MainActivity : Activity() {
         executar("Bem-vindo ao SerpyraToolkit") { con ->
             con.linha("Duas escolhas rápidas e o app passa a trabalhar sozinho. Dá para mudar depois em Acesso e permissões.", T.texto2)
             val p = con.escolher("Como liberar as permissões do app?", listOf(
-                "Automático (recomendado): o app ativa o modo completo e libera tudo sozinho",
+                "Automático (recomendado): o app usa o acesso avançado quando tiver e libera o resto sozinho",
                 "Pedir uma por uma: abro as telas do Android para você permitir"))
             Modo.definirPermissoes(p != 1)
             val c = con.escolher("Como o app deve confirmar as ações?", listOf(
@@ -287,9 +278,8 @@ class MainActivity : Activity() {
             Modo.definir(c != 1)
             con.ok("Permissões: " + (if (Modo.permissoesAuto()) "automático" else "uma por uma") + " · Confirmações: " + Modo.nome())
             if (Modo.permissoesAuto()) {
-                Store.putBool("shizuku_oferecido", true)
-                if (Priv.ativar(con)) con.ok("Pronto! O app já consegue fazer tudo sozinho.")
-                else con.info("Sem o modo completo agora, o app pede as permissões quando precisar. Ative depois em Acesso e permissões.")
+                if (Priv.pronto()) { Priv.autoConfigurar(true); con.ok("Pronto! O app já consegue fazer tudo sozinho.") }
+                else con.info("O app pede as permissões quando precisar. Para os ajustes automáticos sem root, libere pelo PC (1 comando) em Acesso e permissões. Os controles no jogo usam o Shizuku (Manutenção → Shizuku) ou root.")
             }
             con.linha("")
             con.subtitulo("Primeiro Raio-X do seu celular")
@@ -623,9 +613,6 @@ class MainActivity : Activity() {
             col.addView(av, Ui.linhaLp(this, 0, 14))
         }
 
-        // aba SHIZUKU (sempre visivel)
-        col.addView(TutorialShizuku.cartao(this), Ui.linhaLp(this, 0, 14))
-
         // destaque: nota
         val nota = Store.int("nota_fps", -1)
         val hero = Ui.horizontal(this)
@@ -773,21 +760,19 @@ class MainActivity : Activity() {
         val col = coluna()
         col.addView(barraTopo("Acesso e permissões", "Nível atual: " + Acesso.nivel()))
 
-        // modo automatico
+        // resumo do acesso avancado
         val sz = Ui.vertical(this)
         sz.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16))
         sz.background = Ui.gradiente(this, 0xFF0F2A22.toInt(), 0xFF101C30.toInt(), 20)
         val szT = Ui.horizontal(this)
-        szT.addView(Ui.texto(this, "Modo automático", 15.5f, T.texto, Ui.negrito), Ui.peso())
-        val est = Priv.estado(this)
-        szT.addView(Ui.chip(this, est, if (est == "Ativo") T.verde else T.amarelo))
+        szT.addView(Ui.texto(this, "Acesso avançado", 15.5f, T.texto, Ui.negrito), Ui.peso())
+        val niv = Acesso.nivel()
+        szT.addView(Ui.chip(this, niv, if (niv == "Padrão") T.amarelo else T.verde))
         sz.addView(szT)
-        val szD = Ui.texto(this, if (est == "Ativo") "O app libera as próprias permissões e aplica os ajustes sozinho, sem root e sem PC." else "Com o Shizuku (app gratuito) ou 1 comando no PC, o app libera todas as permissões e faz os ajustes sozinho, sem root.", 12.5f, T.texto2)
-        szD.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 12))
+        val szD = Ui.texto(this, "O app já funciona com as permissões normais abaixo. Para os ajustes automáticos (tela, FPS, animações) sem root, libere pelo PC com 1 comando (logo abaixo). Os controles no jogo precisam do Shizuku (em Manutenção → Shizuku) ou de root.", 12.5f, T.texto2)
+        szD.setPadding(0, Ui.dp(this, 6), 0, 0)
+        szD.setLineSpacing(0f, 1.15f)
         sz.addView(szD)
-        sz.addView(Ui.botao(this, if (est == "Ativo") "Liberar tudo de novo" else "Ativar modo automático", T.verde, true) { executar("Modo automático") { if (Priv.pronto()) { Priv.autoConfigurar(true); it.ok("Modo automático ativo: permissões liberadas de novo") } else Priv.ativar(it) } })
-        sz.addView(Ui.espaco(this, 1, 8))
-        sz.addView(Ui.botao(this, "Liberar pelo PC (1 comando) ou Shizuku — passo a passo", T.azul, false) { abrirTela { TutorialShizuku.tela(this) } })
         col.addView(sz, Ui.linhaLp(this, 0, 6))
 
         col.addView(Ui.secao(this, "Preferências"))

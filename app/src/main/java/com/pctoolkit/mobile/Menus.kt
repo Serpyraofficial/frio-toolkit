@@ -107,6 +107,7 @@ object Menus {
     fun manutencao() = Menu("Manutenção", "Saúde, backup e restauração", M, T.amarelo, listOfNotNull(
         if (Admin.ativo()) Item("Área do dono", "Só aparece para você: avisos de venda, print dos erros", M, T.verde, "Dono", T.verde, acao = { Admin.executar(it) }) else null,
         Item("Saúde do celular", "Bateria, ciclos, tempo ligado e armazenamento", M, T.amarelo, acao = { Sistema.saude(it) }),
+        Item("Shizuku", if (Priv.pronto()) "Ativo — libera os controles no jogo e os ajustes, sem PC nem root" else "Opcional: liga os controles no jogo e os ajustes, sem PC nem root", CH, T.ciano, tela = { it.abrirTela { TutorialShizuku.tela(it) } }),
         Item("Atualizações", "Sistema e apps", M, T.amarelo, acao = { Sistema.atualizacoes(it) }),
         Item("Backup", Store.str("ultimo_backup").ifEmpty { "Copiar fotos e arquivos com conferência" }, B, T.azul, acao = { Sistema.backup(it) }),
         Item("Restauração de fábrica", "Checklist seguro antes de apagar tudo", B, T.vermelho, acao = { Sistema.restaurarFabrica(it) }),
