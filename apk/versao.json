@@ -1,8 +1,8 @@
 {
- "versionCode": 99,
- "versionName": "5.36",
- "notas": "- Correções no Pro: a sua assinatura não cai mais sozinha\n- Pagamento por Pix mais estável, mesmo quando o sistema de pagamento oscila\n- Melhorias e correções",
- "sha256": "a2f93847153290d51a904c2ea222555fe51d8b65c7f543a29d8ed2efcd86e35e",
- "tamanho": 1552879,
- "arquivo": "SerpyraToolkit-5.36-a2f9384715.apk"
+ "versionCode": 101,
+ "versionName": "5.38",
+ "notas": "- Correção importante da atualização: agora instala com um toque e não trava mais em \"cancelada\" (Xiaomi/MIUI e outros)\n- Pagamento e Pro mais estáveis\n- Melhorias gerais",
+ "sha256": "a6f9824da62c7b068ef0d8a0a2221617f135d48b2a4f55a4216af33d38d22900",
+ "tamanho": 1552871,
+ "arquivo": "SerpyraToolkit-5.38-a6f9824da6.apk"
 }
