@@ -820,10 +820,10 @@ async function pesquisa(req, env) {
 
 async function status(url, env) {
   const id = url.searchParams.get("pedido") || "";
-  if (!/^ps[a-z]?_[A-Za-z0-9]+$/.test(id)) return json({ erro: "Pedido inválido." }, 400);
+  if (!/^ps[a-z]?_[A-Za-z0-9]+$/.test(id) && !/^MAN-[A-Z0-9]+$/.test(id)) return json({ erro: "Pedido inválido." }, 400);
   let p = await lerJson(env, "pedido:" + id);
   if (!p) return json({ status: "desconhecido" }, 404);
-  if (p.status !== "pago") {
+  if (p.status !== "pago" && !p.manual) {
     try {
       const r = await purin(env, "GET", "/payments/" + id);
       if (r.status === "paid") p = (await liberar(env, id, r.amountCents != null ? r.amountCents : null)) || p;
@@ -1107,6 +1107,33 @@ async function admin(req, url, env) {
     const m = emailCompra({ numero: "reenvio", codigo, chave: c.chave, valor: "—", plano: "reenvio da chave", cupom: "", validade: validadeTxt(c.dia), dataPago: agoraBr() });
     const st = await mandarEmail(env, c.email, "Sua chave do SerpyraToolkit Pro", m.html, m.texto);
     return st === "enviado" ? json({ ok: true }) : json({ erro: "Falhou: " + st }, 502);
+  }
+  // Pix manual (modo "Meu Pix"): pagamentos que o dono confirma na mão.
+  if (rota === "manuais" && req.method === "GET") {
+    const nomes = await listar(env, "pedido:MAN-", 1000);
+    const l = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(Boolean);
+    const pend = l.filter(p => p.status === "pendente").sort((a, b) => String(b.criado).localeCompare(String(a.criado)));
+    return json({ pedidos: pend.map(p => ({ id: p.id, numero: p.numero, email: p.email, codigo: p.site ? "" : p.codigo, plano: (PLANOS[p.plano] || PLANOS.m1).nome, valor: reais(p.valor), site: !!p.site, criado: p.criado })) });
+  }
+  if (rota === "confirmar-manual" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const id = String(b.pedido || "");
+    if (!/^MAN-[A-Z0-9]+$/.test(id)) return json({ erro: "Pedido inválido." }, 400);
+    const p0 = await lerJson(env, "pedido:" + id);
+    if (!p0) return json({ erro: "Pedido não encontrado (pode ter expirado)." }, 404);
+    if (p0.manual !== true) return json({ erro: "Esse pedido não é do Meu Pix." }, 400);
+    const p = p0.status === "pago" ? p0 : await liberar(env, id, null);
+    if (!p) return json({ erro: "Não consegui confirmar agora. Tente de novo." }, 500);
+    const vouchers = p.vouchers || (p.voucher ? [p.voucher] : []);
+    return json({ ok: true, jaPago: p0.status === "pago", email: p.email, email_ok: p.email_status === "enviado", vouchers, chave: p.site ? "" : (p.chave || ""), validade: p.site ? "" : (p.dia ? validadeTxt(p.dia) : "") });
+  }
+  if (rota === "manual" && req.method === "DELETE") {
+    const id = String(url.searchParams.get("c") || "");
+    if (!/^MAN-[A-Z0-9]+$/.test(id)) return json({ erro: "Pedido inválido." }, 400);
+    const p = await lerJson(env, "pedido:" + id);
+    if (p && p.status === "pago") return json({ erro: "Esse pedido já foi confirmado; não dá para dispensar." }, 409);
+    await env.PCT.delete("pedido:" + id);
+    return json({ ok: true });
   }
   if (rota === "erros" && req.method === "GET") {
     const mes = /^\d{4}-\d{2}$/.test(url.searchParams.get("mes") || "") ? url.searchParams.get("mes") : mesAtual();

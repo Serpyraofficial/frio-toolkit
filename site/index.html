@@ -1324,15 +1324,16 @@ main{position:relative;z-index:1}
     h+='<label>Pix copia e cola</label><div class="cpr-code" id="cprCode">'+esc(br)+'</div>'
       +'<button class="cpr-b" id="cprCopiar">Copiar código Pix</button>';
     if(d.manual){
-      h+='<p class="cpr-sub" style="margin-top:16px">Pague por Pix'+(d.pixNome?' para <b>'+esc(d.pixNome)+'</b>':'')+'. Assim que o pagamento for confirmado, a chave chega no <b>'+esc(email)+'</b> (pode levar alguns minutos). Guarde o número do pedido.</p>';
+      h+='<p class="cpr-sub" style="margin-top:16px">Pague por Pix'+(d.pixNome?' para <b>'+esc(d.pixNome)+'</b>':'')+'. Assim que confirmarmos o pagamento, a chave aparece aqui e também chega no <b>'+esc(email)+'</b> (pode levar alguns minutos). Guarde o número do pedido.</p>'
+        +'<div class="cpr-wait" id="cprWait"><span class="cpr-spin"></span><span>Aguardando a confirmação do pagamento…</span></div>';
     }else{
       h+='<div class="cpr-wait" id="cprWait"><span class="cpr-spin"></span><span>Esperando o pagamento… deixe esta janela aberta.</span></div>';
     }
     box.innerHTML=h;
     document.getElementById('cprCopiar').addEventListener('click',function(){copiar(br,this)});
     parar();tentativas=0;
-    if(!d.manual&&d.pedido){
-      timer=setInterval(function(){conferir(d.pedido,email)},4000);
+    if(d.pedido){
+      timer=setInterval(function(){conferir(d.pedido,email)},d.manual?6000:4000);
     }
   }
   function conferir(id,email){

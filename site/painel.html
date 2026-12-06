@@ -351,6 +351,11 @@ td{border-bottom-color:#262062}
  <p class="msg" id="extra"></p>
 
 <section class="aba on" id="aba-resumo">
+ <div class="card" id="manuaisCard" hidden>
+  <div class="card-t"><span class="ic am"><svg class="i"><use href="#ic-chave"/></svg></span><h2>Pix manual — pagamentos aguardando</h2></div>
+  <div class="card-d">No modo “Meu Pix”, quem paga aparece aqui. Confira o Pix que caiu na sua conta (valor + nome) e toque em <b>Confirmar</b> para liberar a chave e mandar por e-mail. Toque em <b>Dispensar</b> se não entrou.</div>
+  <div id="manuaisLista"><div class="vazio">Carregando…</div></div>
+ </div>
  <div class="card">
   <div class="card-t"><span class="ic az"><svg class="i"><use href="#ic-pessoa"/></svg></span><h2>Quem está usando o app</h2></div>
   <div class="card-d">Pessoas diferentes que abriram o app (cada celular conta uma vez por dia).</div>
@@ -753,7 +758,7 @@ td{border-bottom-color:#262062}
       var pq=r.pesquisa||{}, tot=Object.keys(pq).reduce(function(t,k){return t+pq[k]},0);
       $('pesq').innerHTML=tot?Object.keys(pq).sort(function(a,b){return pq[b]-pq[a]}).map(function(k){return '<div>'+esc(k)+' <b>'+pq[k]+'</b></div><div class="barra-motivo" style="width:'+Math.round(pq[k]*100/tot)+'%"></div>'}).join(''):'<p class="vazio">Ninguém respondeu ainda. A pergunta aparece no app quando o Pro comprado vence.</p>';
       if(r.aviso&&r.aviso.texto){$('aTxt').value=r.aviso.texto;$('aLink').value=r.aviso.link||'';msg($('msgAviso'),'Aviso no ar.','ok')}
-      ULTIMAS=r.ultimas||[]; cortesias(); funil(); erros(); promoAtual(); avisosAtuais(); mensagens(); relatos(); pirataria(); avaliacoesPainel(); usoPainel(); botoesPainel(); relatoriosPainel(); sitePainel(); saudePainel();
+      ULTIMAS=r.ultimas||[]; cortesias(); funil(); erros(); promoAtual(); avisosAtuais(); mensagens(); relatos(); pirataria(); avaliacoesPainel(); usoPainel(); botoesPainel(); relatoriosPainel(); sitePainel(); saudePainel(); manuaisPainel();
       api('GET','/admin/vencendo').then(function(v){
         $('tVence').innerHTML=v.vencendo.length?v.vencendo.map(function(x){return '<tr><td>'+esc(x.codigo.slice(0,4)+'-'+x.codigo.slice(4))+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.validade)+' ('+(x.dias<0?'venceu':x.dias===0?'hoje':'em '+x.dias+' dia(s)')+')</td><td>'+(x.email?'<a class="b l" style="padding:4px 10px;text-decoration:none" href="mailto:'+esc(x.email)+'?subject='+encodeURIComponent('Seu SerpyraToolkit Pro está vencendo')+'&body='+encodeURIComponent('Oi! Seu Pro vence em '+x.validade+'. Renovando pelo app agora você ganha 10% com o cupom RENOVA10.')+'">Mandar e-mail</a>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="vazio">Ninguém vencendo nos próximos dias.</td></tr>';
       }).catch(function(){});
@@ -1009,6 +1014,36 @@ td{border-bottom-color:#262062}
   document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('lupa').hidden)fecharLupa()});
 
   // ===== configuracoes (e-mail de erro, intervalo do relatorio) =====
+  function manuaisPainel(){
+    api('GET','/admin/manuais').then(function(r){
+      var l=r.pedidos||[];
+      $('manuaisCard').hidden=!l.length;
+      if(!l.length) return;
+      $('manuaisLista').innerHTML=l.map(function(p){
+        return '<div class="man-item" style="display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--linha)">'
+          +'<div style="min-width:180px;flex:1 1 220px"><b style="font-size:17px">'+esc(p.valor)+'</b> · '+esc(p.plano)+(p.site?' <span style="opacity:.7">(site)</span>':'')+'<br><span style="color:var(--t2);font-size:13px">'+esc(p.email)+' · '+esc(p.numero)+' · '+esc(data(p.criado))+'</span></div>'
+          +'<div style="display:flex;gap:8px"><button class="b" data-conf="'+esc(p.id)+'" style="padding:8px 14px">Confirmar</button><button class="b l" data-disp="'+esc(p.id)+'" style="padding:8px 14px">Dispensar</button></div>'
+          +'<div class="man-res msg" hidden style="flex:1 1 100%;margin:0"></div></div>';
+      }).join('');
+    }).catch(function(){});
+  }
+  $('manuaisLista').addEventListener('click',function(e){
+    var cf=e.target.closest&&e.target.closest('[data-conf]');
+    var ds=e.target.closest&&e.target.closest('[data-disp]');
+    if(cf){
+      var id=cf.getAttribute('data-conf'),item=cf.closest('.man-item'),res=item.querySelector('.man-res');
+      cf.disabled=true;res.hidden=false;res.className='man-res msg';res.textContent='Confirmando…';
+      api('POST','/admin/confirmar-manual',{pedido:id}).then(function(x){
+        var chaves=(x.vouchers&&x.vouchers.length)?x.vouchers:(x.chave?[x.chave]:[]);
+        res.className='man-res msg ok';
+        res.innerHTML=(x.jaPago?'Já estava confirmado. ':'Confirmado! ')+(x.email_ok?'Chave enviada para '+esc(x.email)+'.':'<b>E-mail não saiu</b> — copie a chave e mande para '+esc(x.email)+'.')+chaves.map(function(c){return '<div class="chave">'+esc(c)+'</div>'}).join('');
+        setTimeout(manuaisPainel,3000);
+      }).catch(function(err){cf.disabled=false;res.className='man-res msg erro';res.textContent=err.message});
+    }else if(ds){
+      if(!confirm('Dispensar este pedido? Faça isso só se o Pix NÃO entrou na sua conta.'))return;
+      api('DELETE','/admin/manual?c='+encodeURIComponent(ds.getAttribute('data-disp'))).then(function(){manuaisPainel()}).catch(function(err){alert(err.message)});
+    }
+  });
   function configPainel(c){c=c||{};msg($('msgDono'),c.donoChaveDefinida?'Chave do dono definida.':'Nenhuma chave definida ainda.',c.donoChaveDefinida?'ok':'');$('cfgEmailErro').checked=c.emailErro!==false;$('cfgRelDias').value=String(c.relatorioDias||15);var pm=c.pagamentoModo==='pix'?'pix':'purin';$('cfgPagModo').value=pm;$('cfgPixChave').value=c.pixChave||'';$('cfgPixNome').value=c.pixNome||'';$('cfgPixBox').style.display=pm==='pix'?'':'none';msg($('msgPag'),pm==='pix'?'Ativo: quem pagar no app vê o SEU Pix (liberação manual).':'Automático pela PurinCash.',pm==='pix'?'ok':'')}
   $('cfgEmailErro').onchange=function(){var b=this;api('POST','/admin/config',{emailErro:b.checked}).then(function(){msg($('msgRelErros'),b.checked?'Pronto: cada erro novo chega no seu e-mail na hora.':'E-mails de erro desligados. Eles continuam aparecendo aqui.','ok')}).catch(function(e){alert(e.message);b.checked=!b.checked})};
   $('btDono').onclick=function(){var v=$('cfgDono').value.trim();if(!v){msg($('msgDono'),'Digite a chave.','erro');return}api('POST','/admin/config',{donoChave:v}).then(function(){$('cfgDono').value='';msg($('msgDono'),'Chave salva. Use no app segurando o nome SerpyraToolkit no Início.','ok')}).catch(function(e){msg($('msgDono'),e.message,'erro')})};
