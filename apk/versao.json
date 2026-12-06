@@ -1,8 +1,8 @@
 {
- "versionCode": 101,
- "versionName": "5.38",
- "notas": "- Correção importante da atualização: agora instala com um toque e não trava mais em \"cancelada\" (Xiaomi/MIUI e outros)\n- Pagamento e Pro mais estáveis\n- Melhorias gerais",
- "sha256": "1f668316fb35fcfd1288156860a452e52adf749c264f9ff28e9d73b212cc42b6",
- "tamanho": 1552871,
- "arquivo": "SerpyraToolkit-5.38-1f668316fb.apk"
+ "versionCode": 102,
+ "versionName": "5.39",
+ "notas": "- Compartilhe a sua nota do Raio-X com um toque (vai junto o seu cupom de 10% para os amigos)\n- Lembrete de renovação mais claro, já com os 10% de desconto colocados\n- Quem testou o Pro e não assinou ganha 10% para liberar (cupom VOLTA10)\n- Melhorias gerais",
+ "sha256": "07d668a5c5522e4f0c45bd23bfa47a34e1024cc1c6c1f1cee5bf9b3d00bb69bf",
+ "tamanho": 1554331,
+ "arquivo": "SerpyraToolkit-5.39-07d668a5c5.apk"
 }
