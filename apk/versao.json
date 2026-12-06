@@ -1,8 +1,8 @@
 {
- "versionCode": 98,
- "versionName": "5.35",
- "notas": "- Modo automático mais simples: libere os ajustes pelo PC com 1 comando, sem root\n- Shizuku agora é opcional, em Manutenção → Shizuku (controles no jogo sem PC nem root)\n- Todas as funções continuam funcionando\n- Correções e melhorias",
- "sha256": "12380e597aad032593b079d6bbdb57a3b6c7fab734df612d2f6115d559ba7b99",
- "tamanho": 1551987,
- "arquivo": "SerpyraToolkit-5.35-12380e597a.apk"
+ "versionCode": 99,
+ "versionName": "5.36",
+ "notas": "- Correções no Pro: a sua assinatura não cai mais sozinha\n- Pagamento por Pix mais estável, mesmo quando o sistema de pagamento oscila\n- Melhorias e correções",
+ "sha256": "a2f93847153290d51a904c2ea222555fe51d8b65c7f543a29d8ed2efcd86e35e",
+ "tamanho": 1552879,
+ "arquivo": "SerpyraToolkit-5.36-a2f9384715.apk"
 }
