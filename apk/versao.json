@@ -1,8 +1,8 @@
 {
- "versionCode": 102,
- "versionName": "5.39",
- "notas": "- Compartilhe a sua nota do Raio-X com um toque (vai junto o seu cupom de 10% para os amigos)\n- Lembrete de renovação mais claro, já com os 10% de desconto colocados\n- Quem testou o Pro e não assinou ganha 10% para liberar (cupom VOLTA10)\n- Melhorias gerais",
- "sha256": "07d668a5c5522e4f0c45bd23bfa47a34e1024cc1c6c1f1cee5bf9b3d00bb69bf",
- "tamanho": 1554331,
- "arquivo": "SerpyraToolkit-5.39-07d668a5c5.apk"
+ "versionCode": 103,
+ "versionName": "5.40",
+ "notas": "- Modo Jogo: nova opção \"Ficar ligado até eu encerrar\" — não desliga mais sozinho quando você sai do jogo ou bloqueia a tela\n- Modo Jogo mais estável: não encerra mais à toa quando o celular (Xiaomi/MIUI e outros) mata o jogo por um instante\n- Melhorias gerais",
+ "sha256": "41380a304e2c363c268a3a1f0744036b26c1372b834cdebd205c72f4aaefea49",
+ "tamanho": 1554507,
+ "arquivo": "SerpyraToolkit-5.40-41380a304e.apk"
 }
