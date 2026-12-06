@@ -155,7 +155,7 @@ object Compra {
     fun conferirPendente(): Boolean {
         if (!Vendedor.automatico()) return false
         val id = Store.str("lic_pedido")
-        if (id.isEmpty() || Store.bool("lic_pedido_manual")) return false
+        if (id.isEmpty() || Store.bool("lic_pedido_manual", false)) return false
         val desde = Store.str("lic_pedido_em").toLongOrNull() ?: 0L
         val st = consultar(id) ?: return false
         if (st.pago && st.voucher.isNotEmpty()) { Store.putStr("ultimo_presente", st.voucher + " → " + st.para); limpar(); return true }
@@ -921,7 +921,7 @@ private fun MainActivity.secaoAutomatica(col: LinearLayout, ativo: Boolean) {
     // retoma um Pix ja gerado (o app foi fechado antes de pagar)
     val pend = Store.str("lic_pedido")
     if (pend.isNotEmpty()) {
-        val man = Store.bool("lic_pedido_manual")
+        val man = Store.bool("lic_pedido_manual", false)
         mostrarPix(Store.str("lic_pedido_num"), Store.str("lic_pedido_br"), Store.str("lic_pedido_qr"), false, man)
         if (man) { msg.text = "Pague o Pix acima e envie o comprovante com o seu código (${Licenca.codigoPedido()}) ao vendedor para liberar."; msg.setTextColor(T.azul) } else vigiar(pend)
     }
