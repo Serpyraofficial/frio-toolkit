@@ -110,6 +110,12 @@ object ModoJogo {
                 con.abrirEEsperar(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + ctx.packageName)))
             }
         }
+        if (Atualizador.xiaomi() && !Store.bool("miui_autostart_visto", false)) {
+            Store.putBool("miui_autostart_visto", true)
+            if (con.ask("No Xiaomi/MIUI o sistema pode fechar o app em segundo plano e desligar o Modo Jogo. Abrir a tela de “Iniciar automaticamente” para liberar o SerpyraToolkit?", "Abrir", "Agora não")) {
+                if (Links.autostartMiui(ctx)) con.info("Ative o SerpyraToolkit na lista e volte.") else con.aviso("Abra Configurações > Apps > SerpyraToolkit e ative “Iniciar automaticamente”.")
+            }
+        }
         if (Build.VERSION.SDK_INT >= 31 && Build.MANUFACTURER.equals("samsung", true).not()) con.info("Dica: se o seu Android tiver “Modo de jogo/Desempenho” nas configurações do jogo, deixe em Desempenho.")
 
         if (querEco) {

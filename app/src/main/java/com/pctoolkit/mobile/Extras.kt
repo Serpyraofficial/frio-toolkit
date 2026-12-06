@@ -481,7 +481,7 @@ object Suporte {
     const val EMAIL = "serpyrasuporte@gmail.com"
     private val FAQ = listOf(
         "Os botões não apertam nada no jogo" to "Ligue o Shizuku em Manutenção → Shizuku (ou use root) e confira se ele está rodando. Depois de reiniciar o celular, o Shizuku precisa ser ligado de novo.",
-        "O Modo Jogo encerrou sozinho" to "Permita “Acesso ao uso” e deixe o app sem restrição de bateria (Configurações > Apps > SerpyraToolkit > Bateria > Sem restrição).",
+        "O Modo Jogo encerrou sozinho" to "Marque “Ficar ligado até eu encerrar” ao abrir o Modo Jogo. No Xiaomi/MIUI, ative também “Iniciar automaticamente” (Configurações > Apps > SerpyraToolkit) e deixe a bateria “Sem restrição” — é o que impede o sistema de fechar o app.",
         "Paguei e a chave não chegou" to "Olhe a caixa de spam. Na tela do Pro, toque em “Já comprei” e digite o e-mail da compra: a chave é recuperada na hora.",
         "Troquei de celular" to "Na tela do Pro, use “Trocou de celular?”, digite o e-mail da compra e o código que chega no e-mail. Dá para trocar uma vez a cada 30 dias.",
         "A atualização não instala" to "Permita “Instalar apps desta fonte” para o SerpyraToolkit quando o Android pedir. Se falhar, baixe pelo site serpyratoolkit.pages.dev e instale por cima: nada se perde.",

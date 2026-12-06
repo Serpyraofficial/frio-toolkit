@@ -451,32 +451,76 @@ class MainActivity : Activity() {
         setContentView(raiz(col))
     }
 
+    // todas as ferramentas numa lista plana, para a busca (achata os submenus, sem repetir)
+    private fun ferramentasPlanas(): List<Item> {
+        val flat = ArrayList<Item>()
+        for (c in Menus.categorias()) {
+            val s = c.sub
+            if (s != null) flat.addAll(s().itens)
+            else if (c.titulo != "SerpyraToolkit Pro") flat.add(c)
+        }
+        return flat.distinctBy { it.titulo }
+    }
+
+    private fun semAcento(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace("\\p{M}".toRegex(), "")
+
     private fun telaFerramentas() {
         val col = coluna()
         col.addView(Ui.tituloCromo(this, "Ferramentas", 26f))
         col.addView(Ui.texto(this, "Desempenho, limpeza, rede, calor e segurança.", 13.5f, T.texto2))
-        col.addView(Ui.secao(this, "Tudo em sequência"))
-        col.addView(Ui.linhaMenu(this, R.drawable.ic_assistente, T.verde, "Assistente", "Raio-X, limpeza, memória, segurança e rede em sequência", "", T.verde) { executar("Assistente") { Menus.assistente(it) } })
-        col.addView(Ui.secao(this, "Ferramentas"))
-        val fora = setOf("Tuner de jogos", "Teclado e controles", "Mira na tela", "SerpyraToolkit Pro")
-        val cats = Menus.categorias().filter { it.titulo !in fora }
-        var i = 0
-        while (i < cats.size) {
-            val linha = Ui.horizontal(this)
-            linha.gravity = Gravity.TOP
-            for (k in 0..1) {
-                if (k == 1) linha.addView(Ui.espaco(this, 10, 1))
-                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                if (i + k < cats.size) { val it = cats[i + k]; linha.addView(Ui.bloco(this, it.icone, it.cor, it.titulo, it.desc) { abrirItem(it) }, lp) }
-                else linha.addView(View(this), lp)
+
+        val busca = EditText(this)
+        busca.hint = "Buscar ferramenta (ex.: DNS, mira, frio)"
+        busca.inputType = android.text.InputType.TYPE_CLASS_TEXT
+        busca.setSingleLine()
+        busca.setTextColor(T.texto); busca.setHintTextColor(T.texto3)
+        busca.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12))
+        busca.background = Ui.forma(this, T.surface, 14, T.outline)
+        col.addView(busca, Ui.linhaLp(this, 12, 4))
+
+        val res = Ui.vertical(this)
+        col.addView(res, Ui.linhaLp(this))
+
+        val todas = ferramentasPlanas()
+        fun render(q: String) {
+            res.removeAllViews()
+            val termo = semAcento(q.trim())
+            if (termo.isEmpty()) {
+                res.addView(Ui.secao(this, "Tudo em sequência"))
+                res.addView(Ui.linhaMenu(this, R.drawable.ic_assistente, T.verde, "Assistente", "Raio-X, limpeza, memória, segurança e rede em sequência", "", T.verde) { executar("Assistente") { Menus.assistente(it) } })
+                res.addView(Ui.secao(this, "Ferramentas"))
+                val fora = setOf("Tuner de jogos", "Teclado e controles", "Mira na tela", "SerpyraToolkit Pro")
+                val cats = Menus.categorias().filter { it.titulo !in fora }
+                var i = 0
+                while (i < cats.size) {
+                    val linha = Ui.horizontal(this)
+                    linha.gravity = Gravity.TOP
+                    for (k in 0..1) {
+                        if (k == 1) linha.addView(Ui.espaco(this, 10, 1))
+                        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        if (i + k < cats.size) { val it = cats[i + k]; linha.addView(Ui.bloco(this, it.icone, it.cor, it.titulo, it.desc) { abrirItem(it) }, lp) }
+                        else linha.addView(View(this), lp)
+                    }
+                    res.addView(linha, Ui.linhaLp(this, 0, 10))
+                    i += 2
+                }
+                val rod = Ui.texto(this, "Tudo o que o app muda pode ser desfeito.", 12f, T.texto3)
+                rod.gravity = Gravity.CENTER
+                rod.setPadding(0, Ui.dp(this, 14), 0, 0)
+                res.addView(rod, Ui.linhaLp(this))
+            } else {
+                val achados = todas.filter { semAcento(it.titulo + " " + it.desc).contains(termo) }
+                res.addView(Ui.secao(this, if (achados.isEmpty()) "Nada encontrado" else "${achados.size} resultado(s)"))
+                if (achados.isEmpty()) res.addView(Ui.texto(this, "Tente outra palavra, como “bateria”, “ping” ou “limpeza”.", 13f, T.texto2))
+                else for (it in achados) res.addView(Ui.linhaMenu(this, it.icone, it.cor, it.titulo, it.desc, it.selo, it.corSelo) { abrirItem(it) })
             }
-            col.addView(linha, Ui.linhaLp(this, 0, 10))
-            i += 2
         }
-        val rod = Ui.texto(this, "Tudo o que o app muda pode ser desfeito.", 12f, T.texto3)
-        rod.gravity = Gravity.CENTER
-        rod.setPadding(0, Ui.dp(this, 14), 0, 0)
-        col.addView(rod, Ui.linhaLp(this))
+        busca.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) { render(s?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+        render("")
         setContentView(raiz(col))
     }
 

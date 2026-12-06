@@ -71,6 +71,18 @@ object Links {
     }
 
     fun app(ctx: Context, pkg: String) = abrir(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+
+    /** Tela de "Iniciar automaticamente" (Autostart) do MIUI/Xiaomi. O Android padrao nao liga isso sozinho. */
+    fun autostartMiui(ctx: Context): Boolean {
+        val comps = listOf(
+            "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.miui.permcenter.autostart.AutoStartDetailManagementActivity"
+        )
+        for (cls in comps) try {
+            ctx.startActivity(Intent().setClassName("com.miui.securitycenter", cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true
+        } catch (e: Exception) { }
+        return app(ctx, ctx.packageName)   // fallback: tela do app nas Configuracoes
+    }
     fun desinstalar(ctx: Context, pkg: String) = try {
         ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
     } catch (e: Exception) { false }
