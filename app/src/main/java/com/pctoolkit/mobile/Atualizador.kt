@@ -341,18 +341,9 @@ object Atualizador {
         val pkg = ctx.packageManager.getPackageArchiveInfo(arq.path, 0)
         if (pkg == null || pkg.packageName != ctx.packageName) { con.erro("O arquivo baixado não é o SerpyraToolkit."); arq.delete(); return }
         con.ok("Download concluído")
-        if (podeSilencioso(ctx)) {
-            con.linha("")
-            con.ok("Instalando sozinho. O app fecha e abre de novo já na versão ${i.nome}. Suas configurações e o Pro continuam.")
-            con.sleep(1500)
-            val fixo = File(ctx.filesDir, "atualizacao-${i.codigo}.apk"); arq.copyTo(fixo, true); arq.delete()
-            if (instalarSilencioso(ctx, fixo, reabrir = true)) return
-            con.aviso("Não deu para instalar sozinho desta vez. Vamos pelo instalador do Android.")
-            fixo.copyTo(arq, true)
-        }
         con.linha("")
         con.linha("Agora o Android vai pedir para você confirmar. Toque em Atualizar/Instalar.", T.amarelo)
-        con.info("O app fecha sozinho para instalar. Depois aparece a notificação \"Atualizado\": toque nela (ou abra o app) para ver as novidades. Seu Pro continua ativo.")
+        con.info("O app fecha para instalar e abre de novo na versão ${i.nome}. Seu Pro e suas configurações continuam.")
         try { instalar(ctx, arq) } catch (e: Exception) { con.erro("Não consegui abrir o instalador: " + e.message) }
     }
 
@@ -448,7 +439,7 @@ class AtualizacaoReceiver : BroadcastReceiver() {
                 } catch (e: Exception) { Toast.makeText(c, "Abra o app de novo para concluir a atualização.", Toast.LENGTH_LONG).show() }
             }
             PackageInstaller.STATUS_SUCCESS -> { }
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Toast.makeText(c, "Atualização cancelada.", Toast.LENGTH_SHORT).show()
+            PackageInstaller.STATUS_FAILURE_ABORTED -> if (i.getBooleanExtra("silencioso", false)) { Atualizador.registrar("o sistema bloqueou a instalação automática; avisei por notificação", true); Atualizador.pendente()?.let { Store.putStr("upd_notificada", ""); Atualizador.notificar(c, it) } } else Toast.makeText(c, "Instalação não concluída. Toque em Atualizar de novo para instalar.", Toast.LENGTH_LONG).show()
             else -> if (i.getBooleanExtra("silencioso", false)) Atualizador.registrar("o Android não instalou: " + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "erro"), true) else Toast.makeText(c, "A atualização não foi instalada: " + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "erro"), Toast.LENGTH_LONG).show()
         }
     }
