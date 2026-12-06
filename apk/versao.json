@@ -1,8 +1,8 @@
 {
- "versionCode": 100,
- "versionName": "5.37",
- "notas": "- Atualização automática mais simples: no Android 12 ou mais novo ela acontece sozinha; nas versões antigas, baixa sozinha e instala com um toque\n- Correções no Pro e no pagamento\n- Melhorias gerais",
- "sha256": "f5cbad4699d05101e5ea32022503913ef1c914e0b3a72fa6cb4e175c24ff12ae",
- "tamanho": 1552875,
- "arquivo": "SerpyraToolkit-5.37-f5cbad4699.apk"
+ "versionCode": 101,
+ "versionName": "5.38",
+ "notas": "- Correção importante da atualização: agora instala com um toque e não trava mais em \"cancelada\" (Xiaomi/MIUI e outros)\n- Pagamento e Pro mais estáveis\n- Melhorias gerais",
+ "sha256": "1f668316fb35fcfd1288156860a452e52adf749c264f9ff28e9d73b212cc42b6",
+ "tamanho": 1552871,
+ "arquivo": "SerpyraToolkit-5.38-1f668316fb.apk"
 }
