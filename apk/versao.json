@@ -1,8 +1,8 @@
 {
- "versionCode": 99,
- "versionName": "5.36",
- "notas": "- Correções no Pro: a sua assinatura não cai mais sozinha\n- Pagamento por Pix mais estável, mesmo quando o sistema de pagamento oscila\n- Melhorias e correções",
- "sha256": "a2f93847153290d51a904c2ea222555fe51d8b65c7f543a29d8ed2efcd86e35e",
- "tamanho": 1552879,
- "arquivo": "SerpyraToolkit-5.36-a2f9384715.apk"
+ "versionCode": 100,
+ "versionName": "5.37",
+ "notas": "- Atualização automática mais simples: no Android 12 ou mais novo ela acontece sozinha; nas versões antigas, baixa sozinha e instala com um toque\n- Correções no Pro e no pagamento\n- Melhorias gerais",
+ "sha256": "5988fcc837ad92c7cf1baac48152f9244bc5b54aad346c97c026f08268bb0694",
+ "tamanho": 1552875,
+ "arquivo": "SerpyraToolkit-5.37-5988fcc837.apk"
 }
