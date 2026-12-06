@@ -284,17 +284,19 @@ object Atualizador {
         con.info("Ligado, o app baixa as versões novas e instala sozinho quando você não está usando. Ao abrir, já está atualizado. Configurações, botões e Pro continuam iguais.")
         con.linha("")
         val pode = podeSilencioso(ctx)
+        val temPermInstalar = ctx.packageManager.canRequestPackageInstalls()
         when {
-            Sh.rootConhecido() || Priv.pronto() -> con.ok("Este celular atualiza sozinho (pelo modo automático).")
+            Sh.rootConhecido() || Priv.pronto() -> con.ok("Este celular atualiza sozinho (modo automático).")
             pode -> con.ok("Este celular atualiza sozinho (Android ${Build.VERSION.RELEASE}).")
-            Build.VERSION.SDK_INT >= 31 -> {
-                con.aviso("Falta uma autorização do Android para o app se atualizar.")
+            !temPermInstalar -> {
+                con.aviso("Para as atualizações chegarem sozinhas, falta uma autorização do Android: permitir que este app instale apps.")
                 if (con.ask("Abrir a tela para permitir agora?", "Permitir", "Depois")) {
                     con.abrirEEsperar(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)))
-                    if (ctx.packageManager.canRequestPackageInstalls()) con.ok("Pronto. Agora atualiza sozinho.") else con.aviso("Ainda sem a autorização. Você recebe um aviso quando sair versão nova.")
+                    if (ctx.packageManager.canRequestPackageInstalls()) con.ok(if (Build.VERSION.SDK_INT >= 31) "Pronto! Agora atualiza sozinho, sem você fazer nada." else "Pronto! As versões novas baixam sozinhas; é só um toque seu para instalar.")
+                    else con.aviso("Ainda sem a autorização. Você recebe um aviso quando sair versão nova.")
                 }
             }
-            else -> con.aviso("No Android ${Build.VERSION.RELEASE}, atualizar sozinho precisa do acesso avançado ligado (Shizuku ou root). Sem ele, você recebe um aviso quando sair versão nova.")
+            else -> con.ok("Quando sair versão nova, o app baixa sozinho e te avisa: é só um toque para instalar. (Sem nenhum toque, só no Android 12+ ou com Shizuku/root.)")
         }
         val log = Store.str("upd_log")
         if (log.isNotBlank()) con.info("Última tentativa: $log")

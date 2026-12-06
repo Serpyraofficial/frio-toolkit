@@ -1,3 +1,3 @@
-- Correções no Pro: a sua assinatura não cai mais sozinha
-- Pagamento por Pix mais estável, mesmo quando o sistema de pagamento oscila
-- Melhorias e correções
+- Atualização automática mais simples: no Android 12 ou mais novo ela acontece sozinha; nas versões antigas, baixa sozinha e instala com um toque
+- Correções no Pro e no pagamento
+- Melhorias gerais
