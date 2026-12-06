@@ -1,8 +1,8 @@
 {
- "versionCode": 103,
- "versionName": "5.40",
- "notas": "- Modo Jogo: nova opção \"Ficar ligado até eu encerrar\" — não desliga mais sozinho quando você sai do jogo ou bloqueia a tela\n- Modo Jogo mais estável: não encerra mais à toa quando o celular (Xiaomi/MIUI e outros) mata o jogo por um instante\n- Melhorias gerais",
- "sha256": "41380a304e2c363c268a3a1f0744036b26c1372b834cdebd205c72f4aaefea49",
- "tamanho": 1554507,
- "arquivo": "SerpyraToolkit-5.40-41380a304e.apk"
+ "versionCode": 104,
+ "versionName": "5.41",
+ "notas": "- Busca nas ferramentas: digite e ache qualquer uma na hora (DNS, mira, Modo Frio...)\n- Xiaomi/MIUI: o app te leva direto à tela \"Iniciar automaticamente\" para não ser fechado em segundo plano (resolve o Modo Jogo e as notificações morrerem)\n- Melhorias gerais",
+ "sha256": "0403b30b3bd53a623a5eb4f4e86a89f15b97ab8aeb1a025f10883680a800b0c0",
+ "tamanho": 1555867,
+ "arquivo": "SerpyraToolkit-5.41-0403b30b3b.apk"
 }
