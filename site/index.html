@@ -816,15 +816,16 @@ main{position:relative;z-index:1}
     <div class="preco">R$ 6,66<small> por mês no plano anual</small></div>
     <p class="desc">Teste grátis por 1 hora, sem cadastro. Depois escolha:</p>
     <div class="opcoes">
-     <div><b>7 dias</b><span>para experimentar</span><strong>R$ 4,90</strong></div>
-     <div><b>1 mês</b><strong>R$ 12,90</strong></div>
-     <div><b>3 meses</b><span>R$ 9,97/mês</span><span class="eco">−22%</span><strong>R$ 29,90</strong></div>
-     <div><b>6 meses</b><span>R$ 8,32/mês</span><span class="eco">−35%</span><strong>R$ 49,90</strong></div>
-     <div><b>1 ano</b><span>R$ 6,66/mês</span><span class="eco">−48%</span><strong>R$ 79,90</strong></div>
-     <div class="vida"><b>Vitalício</b><span>paga uma vez</span><strong>R$ 119,90</strong></div>
-     <div><b>Família · 1 mês</b><span>3 celulares</span><strong>R$ 24,90</strong></div>
-     <div><b>Família · 1 ano</b><span>3 celulares, R$ 4,16 cada por mês</span><strong>R$ 149,90</strong></div>
+     <div class="opc" data-plano="s7"><b>7 dias</b><span>para experimentar</span><strong>R$ 4,90</strong></div>
+     <div class="opc" data-plano="m1"><b>1 mês</b><strong>R$ 12,90</strong></div>
+     <div class="opc" data-plano="m3"><b>3 meses</b><span>R$ 9,97/mês</span><span class="eco">−22%</span><strong>R$ 29,90</strong></div>
+     <div class="opc" data-plano="m6"><b>6 meses</b><span>R$ 8,32/mês</span><span class="eco">−35%</span><strong>R$ 49,90</strong></div>
+     <div class="opc" data-plano="a1"><b>1 ano</b><span>R$ 6,66/mês</span><span class="eco">−48%</span><strong>R$ 79,90</strong></div>
+     <div class="opc vida" data-plano="vida"><b>Vitalício</b><span>paga uma vez</span><strong>R$ 119,90</strong></div>
+     <div class="opc" data-plano="f1"><b>Família · 1 mês</b><span>3 celulares</span><strong>R$ 24,90</strong></div>
+     <div class="opc" data-plano="f12"><b>Família · 1 ano</b><span>3 celulares, R$ 4,16 cada por mês</span><strong>R$ 149,90</strong></div>
     </div>
+    <p class="opc-dica">Toque num plano para pagar por Pix aqui mesmo e receber a chave no seu e-mail. Depois é só colar no app em <b>Pro → Tem um código?</b> — vale no celular e no PC.</p>
     <ul>
      <li><svg aria-hidden="true"><use href="#certo"/></svg>Tudo do plano grátis, sem limites</li>
      <li><svg aria-hidden="true"><use href="#certo"/></svg>Modo Jogo ilimitado e Modo campeonato</li>
@@ -1240,6 +1241,134 @@ main{position:relative;z-index:1}
         .catch(function(x){m.textContent=x.message;m.style.color='#C2410C'}).finally(function(){b.disabled=false});
     });
   })();
+</script>
+<style>
+.opc{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;outline:none}
+.opc:hover,.opc:focus-visible{transform:translateY(-2px);border-color:var(--menta,#C8FF6B);box-shadow:0 0 0 1px var(--menta,#C8FF6B),0 14px 30px -18px rgba(0,0,0,.8)}
+.opc-dica{margin:14px 0 0;font-size:13.5px;color:#B7C0CF;line-height:1.5}
+.opc-dica b{color:var(--menta,#C8FF6B);font-weight:600}
+.cpr-ov{position:fixed;inset:0;z-index:90;background:rgba(6,6,20,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}
+.cpr-ov[hidden]{display:none}
+.cpr-box{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#12113A;color:#EAF0FA;border:1.5px solid rgba(140,123,255,.55);border-radius:22px;padding:26px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 40px 90px -30px rgba(0,0,0,.9),0 0 120px -40px rgba(140,123,255,.7)}
+.cpr-x{position:absolute;top:14px;right:16px;background:none;border:none;color:#B7C0CF;font-size:26px;line-height:1;cursor:pointer}
+.cpr-ov .cpr-box{position:relative}
+.cpr-box h3{font-size:21px;font-weight:600;margin:0 0 4px}
+.cpr-box .cpr-sub{color:#B7C0CF;font-size:14px;margin:0 0 18px;line-height:1.5}
+.cpr-box label{display:block;font-size:13px;color:#B7C0CF;margin:14px 0 6px}
+.cpr-box input{width:100%;box-sizing:border-box;background:#0C0B2A;border:1px solid rgba(140,123,255,.45);border-radius:12px;padding:13px 14px;color:#EAF0FA;font-size:15px;font-family:inherit}
+.cpr-box input:focus{outline:none;border-color:var(--menta,#C8FF6B)}
+.cpr-b{width:100%;margin-top:18px;background:var(--menta,#C8FF6B);color:#0A0A1E;border:none;border-radius:999px;padding:15px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+.cpr-b:hover{background:#DDFF9E}
+.cpr-b:disabled{opacity:.6;cursor:default}
+.cpr-b.sec{background:transparent;color:#EAF0FA;border:1px solid rgba(140,123,255,.5)}
+.cpr-msg{margin-top:12px;font-size:13.5px;min-height:18px;line-height:1.5}
+.cpr-val{font-size:30px;font-weight:600;letter-spacing:-.02em;margin:2px 0 2px}
+.cpr-plano{color:var(--menta,#C8FF6B);font-weight:600}
+.cpr-qr{display:block;width:180px;height:180px;margin:16px auto;border-radius:14px;background:#fff;padding:8px;box-sizing:border-box}
+.cpr-code{width:100%;box-sizing:border-box;background:#0C0B2A;border:1px dashed rgba(140,123,255,.5);border-radius:12px;padding:12px;color:#B7C0CF;font-size:12px;word-break:break-all;max-height:84px;overflow:auto;line-height:1.5}
+.cpr-voucher{display:flex;align-items:center;gap:10px;background:#0C0B2A;border:1px solid var(--menta,#C8FF6B);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:19px;font-weight:600;letter-spacing:.06em;justify-content:space-between}
+.cpr-voucher button{background:var(--menta,#C8FF6B);color:#0A0A1E;border:none;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:0}
+.cpr-passos{margin:16px 0 0;padding-left:18px;color:#CDD6E4;font-size:13.5px;line-height:1.7}
+.cpr-passos b{color:#EAF0FA}
+.cpr-wait{display:flex;align-items:center;gap:9px;color:#B7C0CF;font-size:13.5px;margin-top:14px}
+.cpr-spin{width:15px;height:15px;border:2px solid rgba(140,123,255,.4);border-top-color:var(--menta,#C8FF6B);border-radius:50%;animation:cprsp 0.8s linear infinite;flex:none}
+@keyframes cprsp{to{transform:rotate(360deg)}}
+</style>
+<div class="cpr-ov" id="compraOv" hidden role="dialog" aria-modal="true" aria-label="Comprar o Pro">
+ <div class="cpr-box"><button class="cpr-x" id="compraX" aria-label="Fechar">×</button><div id="compraBox"></div></div>
+</div>
+<script>
+(function(){
+  var API='https://serpyratoolkit.officialcarloswendrik.workers.dev';
+  var ov=document.getElementById('compraOv'); if(!ov) return;
+  var box=document.getElementById('compraBox');
+  var NOMES={s7:'7 dias',m1:'1 mês',m3:'3 meses',m6:'6 meses',a1:'1 ano',vida:'Vitalício',f1:'Família · 1 mês',f12:'Família · 1 ano'};
+  var plano='', nome='', timer=null, tentativas=0;
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function emailOk(e){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)}
+  function parar(){if(timer){clearInterval(timer);timer=null}}
+  function fechar(){ov.hidden=true;document.body.style.overflow='';parar()}
+  function abrir(p){plano=p;nome=NOMES[p]||'Pro';parar();telaEmail();ov.hidden=false;document.body.style.overflow='hidden';var i=box.querySelector('input');if(i)i.focus()}
+  function copiar(txt,btn){
+    var ok=function(){if(btn){var o=btn.textContent;btn.textContent='Copiado!';setTimeout(function(){btn.textContent=o},1400)}};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(function(){prompt('Copie:',txt)})}
+    else{var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){prompt('Copie:',txt)}document.body.removeChild(ta)}
+  }
+  function telaEmail(){
+    box.innerHTML='<h3>Pagar o Pro — '+esc(nome)+'</h3>'
+      +'<p class="cpr-sub">Pague por Pix e receba a chave no seu e-mail. Ela vale no app e no PC.</p>'
+      +'<label for="cprEmail">Seu e-mail</label><input id="cprEmail" type="email" inputmode="email" placeholder="voce@email.com" autocomplete="email">'
+      +'<label for="cprCup">Tem um cupom? (opcional)</label><input id="cprCup" type="text" placeholder="Código do cupom">'
+      +'<button class="cpr-b" id="cprGerar">Gerar o Pix</button>'
+      +'<div class="cpr-msg" id="cprMsg"></div>';
+    var em=document.getElementById('cprEmail'),cup=document.getElementById('cprCup'),bt=document.getElementById('cprGerar'),msg=document.getElementById('cprMsg');
+    function ir(){
+      var e=em.value.trim().toLowerCase();
+      if(!emailOk(e)){msg.style.color='#FF8FA3';msg.textContent='Digite um e-mail válido para receber a chave.';em.focus();return}
+      bt.disabled=true;msg.style.color='#B7C0CF';msg.textContent='Gerando o Pix…';
+      fetch(API+'/pedido',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({site:true,plano:plano,email:e,cupom:cup.value.trim()})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.erro||'Não consegui gerar o Pix agora.');return j})})
+        .then(function(d){telaPix(d,e)})
+        .catch(function(x){bt.disabled=false;msg.style.color='#FF8FA3';msg.textContent=x.message});
+    }
+    bt.addEventListener('click',ir);
+    em.addEventListener('keydown',function(e){if(e.key==='Enter')ir()});
+    cup.addEventListener('keydown',function(e){if(e.key==='Enter')ir()});
+  }
+  function telaPix(d,email){
+    var br=d.brCode||'';
+    var h='<h3>Pix gerado</h3>'
+      +'<p class="cpr-sub"><span class="cpr-plano">'+esc(d.plano||nome)+'</span> · pedido '+esc(d.numero||'')+'</p>'
+      +'<div class="cpr-val">'+esc(d.valor||'')+'</div>';
+    if(d.qr) h+='<img class="cpr-qr" alt="QR Code do Pix" src="'+esc(d.qr)+'">';
+    h+='<label>Pix copia e cola</label><div class="cpr-code" id="cprCode">'+esc(br)+'</div>'
+      +'<button class="cpr-b" id="cprCopiar">Copiar código Pix</button>';
+    if(d.manual){
+      h+='<p class="cpr-sub" style="margin-top:16px">Pague por Pix'+(d.pixNome?' para <b>'+esc(d.pixNome)+'</b>':'')+'. Assim que o pagamento for confirmado, a chave chega no <b>'+esc(email)+'</b> (pode levar alguns minutos). Guarde o número do pedido.</p>';
+    }else{
+      h+='<div class="cpr-wait" id="cprWait"><span class="cpr-spin"></span><span>Esperando o pagamento… deixe esta janela aberta.</span></div>';
+    }
+    box.innerHTML=h;
+    document.getElementById('cprCopiar').addEventListener('click',function(){copiar(br,this)});
+    parar();tentativas=0;
+    if(!d.manual&&d.pedido){
+      timer=setInterval(function(){conferir(d.pedido,email)},4000);
+    }
+  }
+  function conferir(id,email){
+    if(++tentativas>225){parar();return} // ~15 min
+    fetch(API+'/status?pedido='+encodeURIComponent(id),{cache:'no-store'})
+      .then(function(r){return r.json()})
+      .then(function(s){
+        if(s.status==='pago'){parar();telaPronto(s.vouchers||(s.voucher?[s.voucher]:[]),email,s.email)}
+        else if(s.status&&s.status!=='pendente'&&s.status!=='desconhecido'){parar();var w=document.getElementById('cprWait');if(w){w.innerHTML='<span>O Pix expirou ou foi cancelado. Feche e tente de novo.</span>';w.style.color='#FF8FA3'}}
+      }).catch(function(){});
+  }
+  function telaPronto(vouchers,email,emailEnviado){
+    var vs=(vouchers||[]).filter(Boolean);
+    var h='<h3>Pagamento confirmado 🎉</h3>'
+      +'<p class="cpr-sub">'+(emailEnviado?'Enviamos a chave para <b>'+esc(email)+'</b>. ':'')+'Ela também está aqui'+(vs.length>1?' ('+vs.length+' chaves — uma por celular)':'')+':</p>';
+    if(vs.length){
+      vs.forEach(function(v){h+='<div class="cpr-voucher"><span>'+esc(v)+'</span><button data-v="'+esc(v)+'">Copiar</button></div>'});
+    }else{
+      h+='<p class="cpr-sub">A chave foi enviada para o seu e-mail <b>'+esc(email)+'</b>.</p>';
+    }
+    h+='<ol class="cpr-passos"><li>Abra o SerpyraToolkit no celular.</li><li>Vá em <b>Pro</b> e toque em <b>Tem um código?</b></li><li>Cole a chave e pronto — o Pro ativa na hora.</li></ol>'
+      +'<p class="cpr-sub" style="margin-top:14px">No PC, use o mesmo e-mail em “Já tenho o Pro no celular”.</p>'
+      +'<button class="cpr-b sec" id="cprFim">Fechar</button>';
+    box.innerHTML=h;
+    box.querySelectorAll('.cpr-voucher button').forEach(function(b){b.addEventListener('click',function(){copiar(b.getAttribute('data-v'),b)})});
+    document.getElementById('cprFim').addEventListener('click',fechar);
+  }
+  document.querySelectorAll('.plano.pro .opc').forEach(function(o){
+    o.setAttribute('role','button');o.setAttribute('tabindex','0');
+    o.addEventListener('click',function(){abrir(o.getAttribute('data-plano'))});
+    o.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir(o.getAttribute('data-plano'))}});
+  });
+  document.getElementById('compraX').addEventListener('click',fechar);
+  ov.addEventListener('click',function(e){if(e.target===ov)fechar()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)fechar()});
+})();
 </script>
 </body>
 </html>
