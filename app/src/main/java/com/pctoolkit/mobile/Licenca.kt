@@ -47,7 +47,7 @@ object Vendedor {
 
 /** Compra automatica: Pix pela PurinCash, chave por e-mail e ativacao sozinha. */
 object Compra {
-    class Pedido(val id: String, val numero: String, val brCode: String, val qr: String, val teste: Boolean, val valor: String = "")
+    class Pedido(val id: String, val numero: String, val brCode: String, val qr: String, val teste: Boolean, val valor: String = "", val manual: Boolean = false)
     class Status(val pago: Boolean, val chave: String, val validade: String, val emailEnviado: Boolean, val outro: String, val voucher: String = "", val para: String = "", val familia: List<String> = emptyList())
 
     private fun http(metodo: String, caminho: String, corpo: String?): Pair<Int, String> {
@@ -130,7 +130,8 @@ object Compra {
         val (code, t) = http("POST", "/pedido", corpo)
         val o = try { org.json.JSONObject(t) } catch (e: Exception) { org.json.JSONObject() }
         if (code !in 200..299) throw IllegalStateException(o.optString("erro", "Não consegui gerar o Pix (erro $code)."))
-        val p = Pedido(o.getString("pedido"), o.optString("numero"), o.optString("brCode"), o.optString("qr"), o.optBoolean("teste"), o.optString("valor"))
+        val p = Pedido(o.getString("pedido"), o.optString("numero"), o.optString("brCode"), o.optString("qr"), o.optBoolean("teste"), o.optString("valor"), o.optBoolean("manual"))
+        Store.putBool("lic_pedido_manual", p.manual)
         Store.putStr("lic_pedido", p.id); Store.putStr("lic_pedido_num", p.numero); Store.putStr("lic_pedido_br", p.brCode); Store.putStr("lic_pedido_qr", p.qr)
         Store.putStr("lic_pedido_em", System.currentTimeMillis().toString())
         Store.putStr("lic_pedido_valor", p.valor)
@@ -154,7 +155,7 @@ object Compra {
     fun conferirPendente(): Boolean {
         if (!Vendedor.automatico()) return false
         val id = Store.str("lic_pedido")
-        if (id.isEmpty()) return false
+        if (id.isEmpty() || Store.bool("lic_pedido_manual")) return false
         val desde = Store.str("lic_pedido_em").toLongOrNull() ?: 0L
         val st = consultar(id) ?: return false
         if (st.pago && st.voucher.isNotEmpty()) { Store.putStr("ultimo_presente", st.voucher + " → " + st.para); limpar(); return true }
@@ -174,7 +175,7 @@ object Compra {
         Store.putStr("lic_rest_em", System.currentTimeMillis().toString())
         return try {
             val (code, t) = http("GET", "/licenca?codigo=" + Licenca.codigo(), null)
-            if (code == 410 && t.contains("revogada")) { Store.putStr("lic_chave", ""); Store.putStr("lic_registrada", ""); return true }
+            if (code == 410 && t.contains("revogada")) { Store.putStr("lic_chave", ""); Store.putStr("lic_registrada", ""); Store.putStr("lic_bloqueada", "1"); return true }
             if (code != 200) return false
             val oj = org.json.JSONObject(t); val ch = oj.optString("chave"); val ate = oj.optLong("ate", 0L)
             if (ate > 0 && ch.isNotEmpty()) { Store.putStr("lic_teste_chave", ch.trim()); Store.putStr("lic_teste_ate", ate.toString()); Store.putStr("lic_ate_tipo", "cortesia") }
@@ -193,7 +194,8 @@ object Compra {
         if (ch.isEmpty() || Store.str("lic_registrada") == ch.hashCode().toString()) return
         try {
             val (code, t) = http("POST", "/registrar", org.json.JSONObject().put("codigo", Licenca.codigo()).put("chave", ch).toString())
-            if (code == 410 && t.contains("revogada")) { Store.putStr("lic_chave", ""); return }
+            // nao apaga a chave aqui: a revogacao e aplicada so pela conferencia oficial de 12h (restaurar), como o painel promete
+            if (code == 410 && t.contains("revogada")) return
             if (code == 200) Store.putStr("lic_registrada", ch.hashCode().toString())
         } catch (e: Exception) { }
     }
@@ -242,7 +244,7 @@ object Compra {
         if (code == 200 && o.optString("texto").isNotBlank()) Triple(o.optLong("id"), o.optString("texto"), o.optString("link")) else null
     } catch (e: Exception) { null }
 
-    fun limpar() { for (k in listOf("lic_pedido", "lic_pedido_num", "lic_pedido_br", "lic_pedido_qr", "lic_pedido_em")) Store.putStr(k, "") }
+    fun limpar() { for (k in listOf("lic_pedido", "lic_pedido_num", "lic_pedido_br", "lic_pedido_qr", "lic_pedido_em", "lic_pedido_manual")) Store.putStr(k, "") }
 
     fun imagem(dataUri: String): Bitmap? = try {
         val b = Base64.decode(dataUri.substringAfter("base64,"), Base64.DEFAULT)
@@ -383,6 +385,7 @@ object Licenca {
         if (atual > d && ativo()) return Pair(false, "Você já tem uma licença válida até mais tarde (${validadeTexto()}).")
         if (agoraConfiavel() >= (d + 1L) * DIA) return Pair(false, "Esta chave já venceu.")
         Store.putStr("lic_chave", normalizar(chave) ?: chave.trim())
+        Store.putStr("lic_bloqueada", "")
         try { AvisoPro.agendar(PcApp.ctx) } catch (e: Exception) { }
         return Pair(true, if (vitalicio()) "Pro vitalício ativado!" else "Pro ativado até ${validadeTexto()}!")
     }
@@ -479,6 +482,13 @@ fun MainActivity.telaPro() {
         a.setPadding(0, Ui.dp(this, 10), 0, 0); st.addView(a)
     }
     col.addView(st, Ui.linhaLp(this, 0, 6))
+
+    if (!ativo && Store.str("lic_bloqueada") == "1") {
+        val bl = Ui.texto(this, "⚠ Esta chave foi bloqueada. Se você comprou e isso é um engano, fale com o suporte para liberar.", 12.5f, T.amarelo)
+        bl.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12))
+        bl.background = Ui.forma(this, T.surface, 14, T.outline)
+        col.addView(bl, Ui.linhaLp(this, 0, 6))
+    }
 
     // codigos do plano Familia
     val fam = Store.str("familia_codigos").split(",").filter { it.isNotBlank() }
@@ -759,7 +769,7 @@ private fun MainActivity.secaoAutomatica(col: LinearLayout, ativo: Boolean) {
     c.addView(area)
     col.addView(c, Ui.linhaLp(this))
 
-    fun mostrarPix(numero: String, br: String, qr: String, teste: Boolean) {
+    fun mostrarPix(numero: String, br: String, qr: String, teste: Boolean, manual: Boolean = false) {
         area.removeAllViews()
         val iv = ImageView(this)
         val bmp = Compra.imagem(qr) ?: (if (br.isNotEmpty()) try { Licenca.qr(br, 600) } catch (e: Exception) { null } else null)
@@ -768,7 +778,7 @@ private fun MainActivity.secaoAutomatica(col: LinearLayout, ativo: Boolean) {
         val lpq = LinearLayout.LayoutParams(Ui.dp(this, 220), Ui.dp(this, 220)); lpq.gravity = Gravity.CENTER_HORIZONTAL; lpq.topMargin = Ui.dp(this, 12)
         area.addView(iv, lpq)
         val valor = Store.str("lic_pedido_valor").ifEmpty { Vendedor.PRECO_TXT }
-        val n = Ui.texto(this, "Pedido $numero · $valor" + if (teste) " · MODO DE TESTE" else "", 12.5f, T.texto2)
+        val n = Ui.texto(this, "Pedido $numero · $valor" + (if (teste) " · MODO DE TESTE" else "") + (if (manual) " · liberação manual" else ""), 12.5f, T.texto2)
         n.gravity = Gravity.CENTER; n.setPadding(0, Ui.dp(this, 8), 0, 0)
         area.addView(n, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         if (br.isNotEmpty()) area.addView(Ui.botao(this, "Copiar Pix copia e cola", T.verde, false) { copiar("pix", br) }, Ui.linhaLp(this, 10, 0))
@@ -843,7 +853,12 @@ private fun MainActivity.secaoAutomatica(col: LinearLayout, ativo: Boolean) {
         Thread {
             try {
                 val p = Compra.criar(email, escolhido, cupomOk, presente)
-                runOnUiThread { botao.isEnabled = true; mostrarPix(p.numero, p.brCode, p.qr, p.teste); vigiar(p.id) }
+                runOnUiThread {
+                    botao.isEnabled = true
+                    mostrarPix(p.numero, p.brCode, p.qr, p.teste, p.manual)
+                    if (p.manual) { msg.text = "Pague o Pix acima (${p.valor.ifEmpty { Vendedor.PRECO_TXT }}). A liberação é manual: envie o comprovante com o seu código do pedido (${Licenca.codigoPedido()}) ao vendedor. Assim que liberarem, seu Pro ativa e a chave chega no e-mail."; msg.setTextColor(T.azul) }
+                    else vigiar(p.id)
+                }
             } catch (e: Exception) {
                 runOnUiThread {
                     botao.isEnabled = true
@@ -905,7 +920,11 @@ private fun MainActivity.secaoAutomatica(col: LinearLayout, ativo: Boolean) {
 
     // retoma um Pix ja gerado (o app foi fechado antes de pagar)
     val pend = Store.str("lic_pedido")
-    if (pend.isNotEmpty()) { mostrarPix(Store.str("lic_pedido_num"), Store.str("lic_pedido_br"), Store.str("lic_pedido_qr"), false); vigiar(pend) }
+    if (pend.isNotEmpty()) {
+        val man = Store.bool("lic_pedido_manual")
+        mostrarPix(Store.str("lic_pedido_num"), Store.str("lic_pedido_br"), Store.str("lic_pedido_qr"), false, man)
+        if (man) { msg.text = "Pague o Pix acima e envie o comprovante com o seu código (${Licenca.codigoPedido()}) ao vendedor para liberar."; msg.setTextColor(T.azul) } else vigiar(pend)
+    }
 }
 
 /** Usa qualquer codigo: chave, presente/cortesia ou cupom. */

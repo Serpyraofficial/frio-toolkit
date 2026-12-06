@@ -1,4 +1,3 @@
-- Modo automático mais simples: libere os ajustes pelo PC com 1 comando, sem root
-- Shizuku agora é opcional, em Manutenção → Shizuku (controles no jogo sem PC nem root)
-- Todas as funções continuam funcionando
-- Correções e melhorias
+- Correções no Pro: a sua assinatura não cai mais sozinha
+- Pagamento por Pix mais estável, mesmo quando o sistema de pagamento oscila
+- Melhorias e correções

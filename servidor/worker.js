@@ -38,6 +38,15 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", ...CORS } });
 function reais(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ","); }
+// Pix copia-e-cola estatico (BR Code EMV) para o modo "Meu Pix" (quando a PurinCash cai)
+function emv(id, v) { return id + String(v.length).padStart(2, "0") + v; }
+function crc16(s) { let c = 0xFFFF; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, "0"); }
+function pixBrCode(chave, nome, cents) {
+  nome = String(nome || "SERPYRA").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").trim().slice(0, 25).toUpperCase() || "SERPYRA";
+  const conta = emv("00", "BR.GOV.BCB.PIX") + emv("01", String(chave).trim());
+  let p = emv("00", "01") + emv("26", conta) + emv("52", "0000") + emv("53", "986") + emv("54", (cents / 100).toFixed(2)) + emv("58", "BR") + emv("59", nome) + emv("60", "SAO PAULO") + emv("62", emv("05", "***")) + "6304";
+  return p + crc16(p);
+}
 function validadeTxt(dia) { return dia >= 99999 ? "Vitalício (não vence)" : dataBr(dia); }
 function hoje() { return Math.floor(Date.now() / DIA); }
 function dataBr(dia) { const d = new Date(dia * DIA); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + d.getUTCFullYear(); }
@@ -208,6 +217,14 @@ async function criarPedido(req, env, base) {
   if (cupomCod && !cupom) return json({ erro: "Cupom inválido ou esgotado." }, 400);
   const valor = comDesconto(plano.centavos, cupom);
   const numero = "PCT-" + Date.now().toString(36).toUpperCase().slice(-6);
+  // Modo "Meu Pix": a PurinCash caiu, o dono ligou o Pix pessoal no painel. Gera um Pix estatico e libera manual.
+  const cfg = (await lerJson(env, "config")) || {};
+  if (cfg.pagamentoModo === "pix" && cfg.pixChave) {
+    const id = "MAN-" + Date.now().toString(36).toUpperCase().slice(-8);
+    const br = pixBrCode(cfg.pixChave, cfg.pixNome || "SerpyraToolkit", valor);
+    await env.PCT.put("pedido:" + id, JSON.stringify({ id, numero, codigo, email, atual, valor, plano: planoId, dias: plano.dias, cupom: cupom ? cupomCod : "", presente, site: site || undefined, status: "pendente", manual: true, criado: new Date().toISOString() }), { expirationTtl: 60 * 60 * 24 * 400 });
+    return json({ pedido: id, numero, valor: reais(valor), plano: plano.nome, brCode: br, qr: "", manual: true, pixNome: cfg.pixNome || "", teste: false });
+  }
   let r;
   try {
     r = await purin(env, "POST", "/payments", {
@@ -1258,6 +1275,10 @@ async function admin(req, url, env) {
     if ("emailErro" in b) c.emailErro = !!b.emailErro;
     if ("donoChave" in b) { const k = limpaCupom(b.donoChave); if (k && k.length < 8) return json({ erro: "A chave do dono precisa ter pelo menos 8 letras ou números." }, 400); if (k) c.donoChave = k; else delete c.donoChave; }
     if ("relatorioDias" in b) c.relatorioDias = [7, 15, 30].includes(Number(b.relatorioDias)) ? Number(b.relatorioDias) : 15;
+    if ("pagamentoModo" in b) c.pagamentoModo = b.pagamentoModo === "pix" ? "pix" : "purin";
+    if ("pixChave" in b) { const k = String(b.pixChave || "").trim(); if (k) c.pixChave = k.slice(0, 120); else delete c.pixChave; }
+    if ("pixNome" in b) { const nm = String(b.pixNome || "").trim(); if (nm) c.pixNome = nm.slice(0, 60); else delete c.pixNome; }
+    if (c.pagamentoModo === "pix" && !c.pixChave) return json({ erro: "Para ligar o Meu Pix, informe a chave Pix." }, 400);
     await env.PCT.put("config", JSON.stringify(c));
     try { await caches.default.delete(new Request("https://cache.local/config")); } catch (e) { }
     return json({ ok: true, config: { ...c, donoChave: undefined, donoChaveDefinida: !!c.donoChave } });
