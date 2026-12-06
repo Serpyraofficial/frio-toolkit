@@ -752,6 +752,7 @@ td{border-bottom-color:#262062}
       if(planos) ex.push('Por plano: '+planos+'.');
       if(r.pendentes) ex.push(r.pendentes+' Pix gerados e não pagos.');
       if(r.indicacoes) ex.push(r.indicacoes+' venda(s) por indicação.');
+      if(r.conversao){var cv=r.conversao; ex.push('Conversão: '+cv.testes+' testes grátis → '+cv.comprou+' viraram clientes ('+cv.taxa+'%).'); if(cv.volta||cv.renova) ex.push('Cupons que converteram: '+cv.volta+'× VOLTA10 (win-back) · '+cv.renova+'× RENOVA10 (renovação).');}
       var d30=r.dias30||[], mx=Math.max.apply(null,d30.map(function(x){return x.centavos}).concat([1]));
       $('graf').innerHTML=d30.map(function(x){var h=Math.round(x.centavos*100/mx);return '<div class="'+(x.vendas?'':'zero')+'" style="height:'+Math.max(h,2)+'%" data-t="'+esc(x.dia)+': '+x.vendas+' venda(s) · R$ '+(x.centavos/100).toFixed(2).replace('.',',')+'"></div>'}).join('');
       $('gIni').textContent=d30.length?d30[0].dia:'';

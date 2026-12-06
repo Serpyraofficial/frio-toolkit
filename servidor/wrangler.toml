@@ -11,4 +11,4 @@ binding = "PCT"
 id = "72a94a3ba43c41e19a9f65380d190ddf"
 
 [triggers]
-crons = ["13 6 * * *"]
+crons = ["13 6 * * *", "30 * * * *"]

@@ -107,7 +107,7 @@ async function mandarEmail(env, para, assunto, html, texto) {
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.BREVO_KEY, "content-type": "application/json", "accept": "application/json" },
-    body: JSON.stringify({ sender: { name: env.REMETENTE_NOME || "SerpyraToolkit", email: env.REMETENTE_EMAIL }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto })
+    body: JSON.stringify({ sender: { name: env.REMETENTE_NOME || "SerpyraToolkit", email: env.REMETENTE_EMAIL }, replyTo: { email: env.AVISO_EMAIL || env.REMETENTE_EMAIL, name: env.REMETENTE_NOME || "SerpyraToolkit" }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto })
   });
   return r.ok ? "enviado" : "falhou " + r.status + " " + (await r.text()).slice(0, 150);
 }
@@ -990,7 +990,13 @@ async function admin(req, url, env) {
     const porPlano = {}; for (const p of pagos) { const k = (PLANOS[p.plano] || PLANOS.m1).nome + (p.presente ? " (presente)" : ""); porPlano[k] = (porPlano[k] || 0) + 1; }
     const dias30 = []; for (let d = 29; d >= 0; d--) { const ini = Date.now() - 3 * 3600000; const dd = new Date(ini - d * DIA).toISOString().slice(0, 10); const l = pagos.filter(p => new Date(Date.parse(p.pagoEm) - 3 * 3600000).toISOString().slice(0, 10) === dd); dias30.push({ dia: dd.slice(8, 10) + "/" + dd.slice(5, 7), vendas: l.length, centavos: soma(l) }); }
     const indicacoes = pagos.filter(p => /^IND/.test(p.cupom || "")).length;
+    const testeNomes = await listar(env, "teste:", 5000);
+    const codigosPagos = new Set(pagos.map(p => p.codigo).filter(Boolean));
+    const testouEComprou = testeNomes.filter(n => codigosPagos.has(n.slice(6))).length;
+    const comCupom = {}; for (const p of pagos) if (p.cupom) comCupom[p.cupom] = (comCupom[p.cupom] || 0) + 1;
+    const conversao = { testes: testeNomes.length, comprou: testouEComprou, taxa: testeNomes.length ? Math.round(testouEComprou * 100 / testeNomes.length) : 0, volta: comCupom.VOLTA10 || 0, renova: comCupom.RENOVA10 || 0 };
     return json({
+      conversao,
       hoje: { vendas: desde(1).length, total: reais(soma(desde(1))) },
       semana: { vendas: desde(7).length, total: reais(soma(desde(7))) },
       mes: { vendas: desde(30).length, total: reais(soma(desde(30))) },
@@ -1516,6 +1522,22 @@ async function backupDiario(env) {
   } catch (e) { }
 }
 
+// Aviso por hora ao dono: só quando entrou pedido manual (Meu Pix) novo na última hora. Não repete os antigos (sem spam).
+async function avisarManuaisPendentes(env) {
+  try {
+    if (!env.BREVO_KEY) return;
+    const para = env.AVISO_EMAIL || env.REMETENTE_EMAIL; if (!para) return;
+    const nomes = await listar(env, "pedido:MAN-", 1000);
+    const pend = (await Promise.all(nomes.map(n => lerJson(env, n)))).filter(p => p && p.status === "pendente");
+    if (!pend.length) return;
+    const novos = pend.filter(p => Date.parse(p.criado) >= Date.now() - 70 * 60000);
+    if (!novos.length) return;
+    const lista = novos.map(p => `${reais(p.valor)} · ${(PLANOS[p.plano] || PLANOS.m1).nome} · ${esc(p.email || "")}`).join("<br>");
+    const html = moldura("Pix manual aguardando", `Entrou ${novos.length} pedido(s) pelo seu Pix na última hora (${pend.length} aguardando no total). Quando o valor cair na sua conta, confirme no painel para liberar a chave.`, `<div style="${CAIXA}">${lista}</div><a href="https://serpyratoolkit.pages.dev/painel" style="color:#3DDC97">Confirmar no painel</a>`);
+    await mandarEmail(env, para, `${novos.length} Pix manual aguardando confirmação`, html, `Entrou ${novos.length} Pix manual (${pend.length} no total). Confirme: https://serpyratoolkit.pages.dev/painel`);
+  } catch (e) { }
+}
+
 const RAW = "https://raw.githubusercontent.com/Serpyraofficial/frio-toolkit/android-app/";
 function github(env, arquivo) {
   const h = { "user-agent": "serpyratoolkit" };
@@ -1655,5 +1677,8 @@ export default {
       return json({ erro: "Erro interno: " + e.message }, 500);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(reenviarEmails(env).then(() => env.BACKUP_EMAIL ? backupDiario(env) : null)); }
+  async scheduled(event, env, ctx) {
+    if (event.cron === "30 * * * *") { ctx.waitUntil(avisarManuaisPendentes(env)); return; }
+    ctx.waitUntil(reenviarEmails(env).then(() => env.BACKUP_EMAIL ? backupDiario(env) : null));
+  }
 };
