@@ -33,6 +33,7 @@ const PLANOS = {
 const DIA_VITALICIO = 99999;
 const LICENCA_PUB = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEe1+AJ9msQvTj5AdyZO0SzXl0SNyekG3tBq3nUeQHdWSvy3u7i8k6qTJsZ8iU890vHizszVAKeAxs4fjOVXVnFQ==";
 const IND_PCT = 10, IND_DIAS = 5, RENOVA_PCT = 10, IND_MAX_MES = 15, IND_PREMIO = { s7: 2, m1: 5, m3: 10, m6: 15, a1: 30, vida: 30, f1: 5, f12: 30 }, COMISSAO_PADRAO = 20;
+const VOLTA_PCT = 10, VOLTA_DIAS = 30; // win-back: desconto na 1a compra de quem testou e nao comprou
 const MOTIVOS = ["Caro", "Não usei muito", "Não funcionou no meu celular", "Difícil de usar", "Só queria testar", "Outro"];
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, x-admin, x-dono", "access-control-allow-methods": "GET,POST,DELETE" };
 
@@ -148,6 +149,13 @@ async function cupomValido(env, cod, codigo) {
     if (!c || c.dia >= DIA_VITALICIO || c.dia > hoje() + 7 || c.dia < hoje() - 7) return null;
     return { pct: RENOVA_PCT, ativo: true, especial: "renovacao" };
   }
+  if (cod === "VOLTA10") {
+    if (!codigoValido(codigo)) return null;
+    const t = parseInt((await env.PCT.get("teste:" + codigo)) || "0", 10);
+    if (!t || hoje() - t > VOLTA_DIAS) return null;   // nunca testou ou passou da janela
+    if (await validadeAtual(env, codigo)) return null; // ja tem/teve Pro pago
+    return { pct: VOLTA_PCT, ativo: true, especial: "winback" };
+  }
   const c = await lerJson(env, "cupom:" + cod);
   if (!c || !c.ativo) return null;
   if (c.limite && (c.usos || 0) >= c.limite) return null;
@@ -158,7 +166,7 @@ function comDesconto(centavos, c) { return c ? Math.max(100, Math.round(centavos
 function planos(url) {
   // apps antigos (sem ?v=2) nao sabem mostrar o vitalicio (dias = 0): so os planos mensais para eles
   const v = parseInt(url.searchParams.get("v") || "0", 10) || 0;
-  return json({ teste: 0, testeMin: TESTE_MIN, indicacao: { pct: IND_PCT, dias: IND_DIAS }, renova: RENOVA_PCT, planos: Object.entries(PLANOS).filter(([id, p]) => (p.v || 0) <= v).map(([id, p]) => ({ id, nome: p.nome, dias: p.dias, centavos: p.centavos, preco: reais(p.centavos), vitalicio: !!p.vitalicio, familia: p.familia || 0 })) });
+  return json({ teste: 0, testeMin: TESTE_MIN, indicacao: { pct: IND_PCT, dias: IND_DIAS }, renova: RENOVA_PCT, volta: VOLTA_PCT, planos: Object.entries(PLANOS).filter(([id, p]) => (p.v || 0) <= v).map(([id, p]) => ({ id, nome: p.nome, dias: p.dias, centavos: p.centavos, preco: reais(p.centavos), vitalicio: !!p.vitalicio, familia: p.familia || 0 })) });
 }
 
 async function verCupom(url, env) {
@@ -279,7 +287,7 @@ async function liberar(env, id, valorPago) {
   const em = (await lerJson(env, "email:" + p.email)) || {};
   await env.PCT.put("email:" + p.email, JSON.stringify({ codigo: p.codigo, dia, troca: em.troca || 0, otp: "", pc: em.pc, pcEm: em.pcEm }));
   if (/^IND/.test(p.cupom || "")) { await premiarIndicacao(env, p.cupom.slice(3), p.codigo, p.plano); await registrarIndPaga(env, p); }
-  else if (p.cupom && p.cupom !== "RENOVA10") {
+  else if (p.cupom && p.cupom !== "RENOVA10" && p.cupom !== "VOLTA10") {
     const c = await lerJson(env, "cupom:" + p.cupom);
     if (c) { c.usos = (c.usos || 0) + 1; c.receita = (c.receita || 0) + p.valor; c.comissaoTotal = (c.comissaoTotal || 0) + Math.round(p.valor * (c.comissao != null ? c.comissao : COMISSAO_PADRAO) / 100); await env.PCT.put("cupom:" + p.cupom, JSON.stringify(c)); }
   }
@@ -344,7 +352,7 @@ async function liberarPresente(env, id, p, plano) {
     const m = emailSite(p, plano);
     p.email_status = await mandarEmail(env, p.email, m.assunto, m.html, m.texto);
     await avisarDono(env, p, plano.nome + " (site)");
-    if (p.cupom && p.cupom !== "RENOVA10" && !/^IND/.test(p.cupom)) {
+    if (p.cupom && p.cupom !== "RENOVA10" && p.cupom !== "VOLTA10" && !/^IND/.test(p.cupom)) {
       const c = await lerJson(env, "cupom:" + p.cupom);
       if (c) { c.usos = (c.usos || 0) + 1; c.receita = (c.receita || 0) + p.valor; c.comissaoTotal = (c.comissaoTotal || 0) + Math.round(p.valor * (c.comissao != null ? c.comissao : COMISSAO_PADRAO) / 100); await env.PCT.put("cupom:" + p.cupom, JSON.stringify(c)); }
     }

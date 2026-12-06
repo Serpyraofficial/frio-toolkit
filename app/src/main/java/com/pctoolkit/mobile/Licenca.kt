@@ -104,6 +104,7 @@ object Compra {
         val chave = o.optString("chave")
         if (ate > 0) { Store.putStr("lic_teste_chave", chave.trim()); Store.putStr("lic_teste_ate", ate.toString()); Store.putStr("lic_ate_tipo", "teste") }
         val (ok, m) = Licenca.ativar(chave)
+        if (ok) try { AvisoTeste.agendar(PcApp.ctx) } catch (e: Exception) { }
         return Pair(ok, if (ok) "Teste liberado! Pro ativo até ${Licenca.validadeTexto()}." else m)
     }
 
@@ -364,6 +365,14 @@ object Licenca {
     }
 
     fun diasRestantes(): Int { val d = diaValidade(); if (d <= 0) return 0; return (((d + 1L) * DIA - agoraConfiavel()) / DIA).toInt().coerceAtLeast(0) }
+
+    /** Testou o Pro, nao comprou e ainda esta na janela de 30 dias: alvo da reconquista (cupom VOLTA10). */
+    fun winbackTeste(): Boolean {
+        if (!Store.bool("teste_usado", false)) return false
+        val ft = fimTeste(); if (ft <= 0) return false   // nao esta na chave de teste (comprou ou nunca testou)
+        if (ativo()) return false                          // ainda no teste, ou ja tem Pro
+        return agoraConfiavel() < ft + 30L * DIA
+    }
 
     fun vitalicio(): Boolean = diaValidade() >= 20000
 

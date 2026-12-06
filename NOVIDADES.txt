@@ -1,3 +1,4 @@
-- Correção importante da atualização: agora instala com um toque e não trava mais em "cancelada" (Xiaomi/MIUI e outros)
-- Pagamento e Pro mais estáveis
+- Compartilhe a sua nota do Raio-X com um toque (vai junto o seu cupom de 10% para os amigos)
+- Lembrete de renovação mais claro, já com os 10% de desconto colocados
+- Quem testou o Pro e não assinou ganha 10% para liberar (cupom VOLTA10)
 - Melhorias gerais

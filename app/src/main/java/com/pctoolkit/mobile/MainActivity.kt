@@ -236,6 +236,7 @@ class MainActivity : Activity() {
         }.start()
         perguntarMotivo()
         AvisoPro.agendar(this)
+        try { AvisoTeste.agendar(this) } catch (e: Exception) { }
         if (Vendedor.automatico() && Store.str("lic_pedido").isNotEmpty()) Thread { if (Compra.conferirPendente()) runOnUiThread { if (!naTarefa) mostrar() } }.start()
         else if (Vendedor.automatico()) Thread { if (Compra.restaurar()) runOnUiThread { if (!naTarefa) mostrar() }; Compra.registrar() }.start()
         Atualizador.aoAbrir(this)
@@ -711,8 +712,11 @@ class MainActivity : Activity() {
         }
 
         // assinatura
-        if (!Pro.ativo()) col.addView(Ui.linhaMenu(this, R.drawable.ic_chave, T.amarelo, "SerpyraToolkit Pro", "Botões no jogo, Tuner, mira e Modo Frio · teste grátis", "Testar", T.amarelo) { abrirTela { telaPro() } }, Ui.linhaLp(this, 10, 0))
-        else if (Licenca.diasRestantes() <= 3) col.addView(Ui.linhaMenu(this, R.drawable.ic_chave, T.amarelo, "Seu Pro vence em ${Licenca.diasRestantes()} dia(s)", "Renove para não perder as funções", "Renovar", T.amarelo) { abrirTela { telaPro() } }, Ui.linhaLp(this, 10, 0))
+        if (!Pro.ativo()) {
+            if (Licenca.winbackTeste()) col.addView(Ui.linhaMenu(this, R.drawable.ic_chave, T.amarelo, "Volte ao Pro com 10% de desconto", "Cupom VOLTA10 já colocado · botões, Tuner, mira e Modo Frio", "Voltar", T.amarelo) { Store.putStr("cupom_pendente", "VOLTA10"); abrirTela { telaPro() } }, Ui.linhaLp(this, 10, 0))
+            else col.addView(Ui.linhaMenu(this, R.drawable.ic_chave, T.amarelo, "SerpyraToolkit Pro", "Botões no jogo, Tuner, mira e Modo Frio · teste grátis", "Testar", T.amarelo) { abrirTela { telaPro() } }, Ui.linhaLp(this, 10, 0))
+        }
+        else if (Licenca.diasRestantes() <= 3 && !Licenca.vitalicio()) col.addView(Ui.linhaMenu(this, R.drawable.ic_chave, T.amarelo, "Seu Pro vence em ${Licenca.diasRestantes()} dia(s)", "Renove com 10% (cupom RENOVA10 já colocado) e os dias se somam", "Renovar", T.amarelo) { Store.putStr("cupom_pendente", "RENOVA10"); abrirTela { telaPro() } }, Ui.linhaLp(this, 10, 0))
 
         // convite discreto para avaliar no site
         if (Avaliar.mostrar()) {

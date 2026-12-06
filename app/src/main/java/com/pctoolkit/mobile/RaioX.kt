@@ -75,7 +75,11 @@ object RaioX {
         AtalhoWidget.atualizar(con.ctx)
         Comparar.buscar(nota)?.let { con.info(Comparar.texto(it) + " (média ${it.media}).") }
         val ruins = itens.filter { !it.ok && it.corrigir != null }
-        if (ruins.isEmpty()) { con.ok(if (nota >= 85) "Tudo certo para jogar." else "Os itens restantes dependem de você (ex.: tirar da tomada)."); return }
+        if (ruins.isEmpty()) {
+            con.ok(if (nota >= 85) "Tudo certo para jogar." else "Os itens restantes dependem de você (ex.: tirar da tomada).")
+            if (nota >= 70 && con.ask("Quer compartilhar a sua nota ($nota/100)? Vai junto o seu cupom de 10% de desconto para os amigos.", "Compartilhar", "Agora não")) Cartao.compartilhar(con.ctx, nota)
+            return
+        }
         val sel = con.varios("Corrigir agora", ruins.map { it.nome + " — " + it.detalhe }, true)
         for (k in sel) { if (con.cancelado) break; con.subtitulo(ruins[k].nome); ruins[k].corrigir?.invoke(con) }
         if (sel.isNotEmpty()) {
@@ -92,6 +96,7 @@ object RaioX {
                     Cartao.compartilharDuelo(con.ctx, nota, n2)
             }
         }
-        con.info("Dica: na tela inicial, toque em Compartilhar para mandar a sua nota aos amigos (com o seu código de 10% de desconto).")
+        val nf = Store.int("nota_fps", nota)
+        if (con.ask("Quer compartilhar a sua nota ($nf/100)? Vai junto o seu cupom de 10% de desconto para os amigos.", "Compartilhar", "Agora não")) Cartao.compartilhar(con.ctx, nf)
     }
 }
