@@ -63,9 +63,10 @@ object ModoJogo {
             "Fechar apps em segundo plano antes de abrir",
             "Pausar a sincronização automática (e-mail, fotos, nuvem)",
             "Painel flutuante com temperatura, bateria e memória",
-            "Alerta de calor (vibra se a bateria passar do limite)"
+            "Alerta de calor (vibra se a bateria passar do limite)",
+            "Ficar ligado até eu encerrar (não desligar sozinho ao sair do jogo)"
         )
-        val chaves = arrayListOf("mj_dnd", "mj_ram", "mj_sync", "mj_painel", "mj_alerta")
+        val chaves = arrayListOf("mj_dnd", "mj_ram", "mj_sync", "mj_painel", "mj_alerta", "mj_manter")
         if (Pro.ativo()) { nomes.add("Modo Frio: segura a temperatura sem desligar o boost"); chaves.add("mj_frio") }
         else con.info("Modo Frio, Turbo e abrir os seus botões junto com o jogo fazem parte do SerpyraToolkit Pro.")
         if (Pro.ativo() && PerfisControle.tem(jogo.pkg)) { nomes.add("Abrir os meus botões do teclado junto com o jogo"); chaves.add("mj_botoes") }
@@ -90,8 +91,9 @@ object ModoJogo {
             if (op["mj_botoes"] != true) con.aviso("Os botões no jogo precisam do Shizuku (ligue em Manutenção → Shizuku) ou de root, além da sobreposição.")
         }
         if (!Acesso.notificacoes()) con.garantirNome("Notificações")
-        val detecta = Acesso.uso()
-        if (!detecta) {
+        if (op["mj_manter"] == true) {
+            con.info("Vai ficar ligado até você tocar em “Encerrar sessão” (na notificação) ou encerrar aqui no app.")
+        } else if (!Acesso.uso()) {
             con.info("Sem o “Acesso ao uso” não dá para saber quando você fecha o jogo: encerre pela notificação ou pelo painel.")
             if (con.ask("Permitir o Acesso ao uso para o Modo Jogo encerrar sozinho?")) con.garantirNome("Acesso ao uso")
         }
@@ -416,7 +418,7 @@ class GameService : Service() {
     private fun paraJson(it: Intent): JSONObject {
         val o = JSONObject().put("pkg", it.getStringExtra("pkg")).put("nome", it.getStringExtra("nome") ?: it.getStringExtra("pkg"))
             .put("limite", it.getIntExtra("limite", 43)).put("res", it.getIntExtra("res", 0))
-        for (k in listOf("mj_dnd", "mj_ram", "mj_sync", "mj_painel", "mj_alerta", "mj_turbo", "mj_frio", "mj_ping", "mj_pausa", "mj_camp")) o.put(k, it.getBooleanExtra(k, false))
+        for (k in listOf("mj_dnd", "mj_ram", "mj_sync", "mj_painel", "mj_alerta", "mj_turbo", "mj_frio", "mj_ping", "mj_pausa", "mj_camp", "mj_manter")) o.put(k, it.getBooleanExtra(k, false))
         val b = Sensores.bateria(this)
         o.put("inicio", System.currentTimeMillis()).put("tIni", b.tempC).put("nIni", b.nivel)
         return o
@@ -522,7 +524,8 @@ class GameService : Service() {
         var ramMin = Long.MAX_VALUE
         var termMax = -1
         var avisado = 0L
-        val detectar = Acesso.uso()
+        val manter = d.optBoolean("mj_manter")   // o usuario pediu para so encerrar quando ele quiser
+        val detectar = Acesso.uso() && !manter
         var foraDesde = 0L
         var telaDesligadaDesde = 0L
         var viuJogo = retomada
@@ -614,10 +617,11 @@ class GameService : Service() {
                 if (ultimoFg == pkg) { viuJogo = true; foraDesde = 0L }
                 else if (viuJogo && ultimoFg != null && foraDesde == 0L) foraDesde = agora
                 val vivo = jogoVivo(pkg)
-                val espera = if (vivo == false) 60_000L else 240_000L
+                // MIUI e outros matam o processo do jogo por um instante; espera mais antes de encerrar sozinho
+                val espera = if (vivo == false) 180_000L else 240_000L
                 if (foraDesde > 0 && agora - foraDesde > espera) break
             }
-            if (!pmw.isInteractive) { if (telaDesligadaDesde == 0L) telaDesligadaDesde = agora; if (agora - telaDesligadaDesde > 20 * 60_000L) break } else telaDesligadaDesde = 0L
+            if (!manter && !pmw.isInteractive) { if (telaDesligadaDesde == 0L) telaDesligadaDesde = agora; if (agora - telaDesligadaDesde > 20 * 60_000L) break } else telaDesligadaDesde = 0L
             if (agora - inicio > 8 * 3600_000L) break
         }
         val b1 = Sensores.bateria(this)

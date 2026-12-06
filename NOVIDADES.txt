@@ -1,4 +1,3 @@
-- Compartilhe a sua nota do Raio-X com um toque (vai junto o seu cupom de 10% para os amigos)
-- Lembrete de renovação mais claro, já com os 10% de desconto colocados
-- Quem testou o Pro e não assinou ganha 10% para liberar (cupom VOLTA10)
+- Modo Jogo: nova opção "Ficar ligado até eu encerrar" — não desliga mais sozinho quando você sai do jogo ou bloqueia a tela
+- Modo Jogo mais estável: não encerra mais à toa quando o celular (Xiaomi/MIUI e outros) mata o jogo por um instante
 - Melhorias gerais
